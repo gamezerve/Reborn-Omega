@@ -362,6 +362,7 @@ private:
 	void zoomCameraOneFrame();							///< Do one frame of a zoom camera movement.
 
 	void updateShellMapCameraHeightPreview();
+	void updateRebornNetworkObserverCamera();  ///< Reborn: Apply the personal camera on the local observer transition.
 	void updateScriptedCameraInterpolationState();
 
 	void pitchCameraOneFrame();							///< Do one frame of a pitch camera movement.
@@ -383,6 +384,7 @@ public:
 
 private:
 	Bool m_rebornCutsceneWidescreenFix;
+	Bool m_rebornNetworkObserverCameraActive;  ///< Reborn: Track the transition without overriding subsequent observer zooms.
 	Bool m_rebornGeneralsScriptedPitch;  ///< Reborn: SC2 and SC4 of the GLA06 intro use the Generals pitch transform.
 
 

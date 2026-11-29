@@ -46,8 +46,12 @@
 #include "PreRTS.h"
 
 #include "Common/GlobalData.h"
+#include "Common/Player.h" // Reborn: Check the local spectator role before applying a personal camera limit.
+#include "Common/PlayerList.h"
 #include "Common/RebornOmegaPreferences.h"
 #include "Common/UserPreferences.h"
+#include "GameClient/View.h" // Reborn: Apply the personal camera range to the tactical view.
+#include "GameLogic/GameLogic.h"
 
 static const char* REBORN_OMEGA_OPTIONS_FILE =
 "RebornOmegaOptions\\RebornOmegaOptions.ini";
@@ -65,6 +69,49 @@ Bool WriteRebornOmegaPreferences(UserPreferences& preferences)
 	CreateDirectoryA(directory.str(), nullptr);
 
 	return preferences.write();
+}
+
+//-------------------------------------------------------------------------------------------------
+/** Reborn: Active network players must keep the host's camera limit, including when saving unrelated options. */
+//-------------------------------------------------------------------------------------------------
+Bool CanUseRebornPersonalCameraHeight()
+{
+	if (!TheGameLogic)
+		return TRUE;
+
+	const GameMode mode = TheGameLogic->getGameMode();
+	if (mode != GAME_LAN && mode != GAME_INTERNET)
+		return TRUE;
+
+	const Player* localPlayer = ThePlayerList ? ThePlayerList->getLocalPlayer() : nullptr;
+	return localPlayer && !localPlayer->isPlayerActive();
+}
+
+//-------------------------------------------------------------------------------------------------
+/** Reborn: Read the saved personal camera limit, falling back to the standard height when disabled. */
+//-------------------------------------------------------------------------------------------------
+Real GetRebornPersonalCameraHeight()
+{
+	UserPreferences preferences;
+	LoadRebornOmegaPreferences(preferences);
+	if (preferences["UseCustomMaxCameraHeight"] == "yes")
+		return clamp(ViewDefaultMaxHeightAboveTerrain, preferences.getReal("MaxCameraHeight", ViewDefaultMaxHeightAboveTerrain), 750.0f);
+	return ViewDefaultMaxHeightAboveTerrain;
+}
+
+//-------------------------------------------------------------------------------------------------
+/** Reborn: Apply the personal limit and move the local camera to its default zoom for that limit. */
+//-------------------------------------------------------------------------------------------------
+void ApplyRebornPersonalCameraHeight(Bool resetZoom)
+{
+	const Real height = GetRebornPersonalCameraHeight();
+	const Bool heightChanged = TheGlobalData->m_maxCameraHeight != height;
+	TheWritableGlobalData->m_maxCameraHeight = height;
+	if (TheTacticalView && (resetZoom || heightChanged || TheTacticalView->getMaxHeightAboveGround() != height))
+	{
+		TheTacticalView->setMaxHeightAboveGround(height);
+		TheTacticalView->setZoomToDefault();
+	}
 }
 
 // Reborn: Existing installations continue showing the counters until the player turns them off.

@@ -936,8 +936,8 @@ static void saveOptions()
 	}
 
 	//-------------------------------------------------------------------------------------------------
-	// Max Camera Height
-	if (checkMaxCameraHeight && textEntryMaxCameraHeight)
+	// Reborn: Ignore locked personal camera controls while the host limit is in effect.
+	if (checkMaxCameraHeight && textEntryMaxCameraHeight && CanUseRebornPersonalCameraHeight())
 	{
 		Bool enabled = GadgetCheckBoxIsChecked(checkMaxCameraHeight);
 
@@ -2336,17 +2336,18 @@ GameWindow* textEntryHTTPProxy = TheWindowManager->winGetWindowFromId(nullptr, G
 
 		GameMode mode = TheGameLogic->getGameMode();
 
-		if (mode == GAME_LAN || mode == GAME_INTERNET || mode == GAME_REPLAY)
+		// Reborn: Replay viewers and network observers may adjust their local camera height.
+		if (!CanUseRebornPersonalCameraHeight())
 		{
 			if (checkMaxCameraHeight)
 				checkMaxCameraHeight->winEnable(FALSE);
 
 			if (textEntryMaxCameraHeight)
 				textEntryMaxCameraHeight->winEnable(FALSE);
-
-			if (checkZoomFactor)
-				checkZoomFactor->winEnable(FALSE);
 		}
+
+		if ((mode == GAME_LAN || mode == GAME_INTERNET || mode == GAME_REPLAY) && checkZoomFactor)
+			checkZoomFactor->winEnable(FALSE);
 
 	}
 

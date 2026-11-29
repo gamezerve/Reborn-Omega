@@ -407,17 +407,8 @@ Int GameInfo::getMaxPlayers() const
 
 static void RestorePersonalMaxCameraHeight()
 {
-	Real value = 310.0f;
-
-	UserPreferences preferences;
-	LoadRebornOmegaPreferences(preferences);
-
-	if (preferences["UseCustomMaxCameraHeight"] == "yes" &&
-		!preferences["MaxCameraHeight"].isEmpty())
-	{
-		value = (Real)atof(preferences["MaxCameraHeight"].str());
-		value = clamp(310.0f, value, 750.0f);
-	}
+	// Reborn: Use the same personal camera preference as replay and observer views.
+	const Real value = GetRebornPersonalCameraHeight();
 
 	TheWritableGlobalData->m_maxCameraHeight = value;
 

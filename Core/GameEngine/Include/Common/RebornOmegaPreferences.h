@@ -50,6 +50,11 @@ class UserPreferences;
 Bool LoadRebornOmegaPreferences(UserPreferences& preferences);
 Bool WriteRebornOmegaPreferences(UserPreferences& preferences);
 
+// Reborn: Use the personal camera in single-player, replay, and while spectating a network match.
+Bool CanUseRebornPersonalCameraHeight();
+Real GetRebornPersonalCameraHeight();
+void ApplyRebornPersonalCameraHeight(Bool resetZoom = FALSE);  ///< Reborn: Observer entry may reset the view even when both limits match.
+
 // Reborn: Expose the accepted infantry appearance setting without coupling the options menu to W3D device headers.
 Bool GetLegacyInfantryTextures();
 Bool ApplyLegacyInfantryTextures(Bool enabled);

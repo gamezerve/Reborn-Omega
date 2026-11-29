@@ -52,6 +52,7 @@
 #include "Common/PerfTimer.h"
 #include "Common/PlayerList.h"
 #include "Common/Player.h"
+#include "Common/RebornOmegaPreferences.h" // Reborn: Apply the personal height when the local player becomes an observer.
 
 #include "GameClient/CampaignManager.h"
 #include "GameClient/Color.h"
@@ -183,6 +184,7 @@ W3DView::W3DView()
 	m_isCameraSlaved = false;						// This is for 3DSMax camera playback
 	m_useRealZoomCam = false;						// true;	//WST 10/18/2002
 	m_rebornGeneralsScriptedPitch = false; // Reborn: Keep Zero Hour camera behavior unless a shot opts in.
+	m_rebornNetworkObserverCameraActive = false; // Reborn: Start each view without a network observer camera override.
 	m_shakerAngles.X =0.0f;							// Proper camera shake generator & sources
 	m_shakerAngles.Y =0.0f;
 	m_shakerAngles.Z =0.0f;
@@ -1021,6 +1023,7 @@ void W3DView::set3DCameraLookAt(const Coord3D &pos, const Coord3D &dir, Real rol
 void W3DView::reset()
 {
 	View::reset();
+	m_rebornNetworkObserverCameraActive = false; // Reborn: Treat the next match as a fresh observer transition.
 
 	m_shellMapHeightPreviewActive = false;
 	m_shellMapHeightPreviewStartHeight = ViewDefaultMaxHeightAboveTerrain;
@@ -1568,8 +1571,38 @@ void W3DView::stepView()
 }
 
 //DECLARE_PERF_TIMER(W3DView_updateView)
+//-------------------------------------------------------------------------------------------------
+/** Reborn: Return only the local LAN/Online observer to their personal camera when their role changes. */
+//-------------------------------------------------------------------------------------------------
+void W3DView::updateRebornNetworkObserverCamera()
+{
+	if (this != TheTacticalView)
+		return;
+
+	const GameMode mode = TheGameLogic ? TheGameLogic->getGameMode() : GAME_NONE;
+	// Reborn: Wait for the loaded match so the lobby cannot overwrite the observer's camera afterward.
+	const Bool isNetworkMatch = (mode == GAME_LAN || mode == GAME_INTERNET) && TheGameLogic->getFrame() > 0;
+	const Player* localPlayer = isNetworkMatch && ThePlayerList ? ThePlayerList->getLocalPlayer() : nullptr;
+	const Bool isObserver = localPlayer && !localPlayer->isPlayerActive();
+
+	if (isObserver && !m_rebornNetworkObserverCameraActive)
+	{
+		MAYBE_UNUSED const Real previousLimit = getMaxHeightAboveGround();
+		MAYBE_UNUSED const Bool wasUserControlled = m_isUserControlled;
+		// Reborn: The scripted view ignores the personal height even after its limit is updated.
+		setUserControlled(true);
+		ApplyRebornPersonalCameraHeight(TRUE);
+		DEBUG_LOG(("OBSERVER_CAMERA_HEIGHT: mode=%d player=%d previousLimit=%.1f personalLimit=%.1f targetHeight=%.1f zoom=%.4f wasUserControlled=%d",
+			(Int)mode, localPlayer->getPlayerIndex(), previousLimit, getMaxHeightAboveGround(), getHeightAboveGround(), getZoom(), wasUserControlled));
+	}
+
+	m_rebornNetworkObserverCameraActive = isObserver;
+}
+
 void W3DView::update()
 {
+	// Reborn: Apply the observer transition before evaluating the visible camera pose.
+	updateRebornNetworkObserverCamera();
 	//USE_PERF_TIMER(W3DView_updateView)
 	Bool didScriptedMovement = false;
 #ifdef LOG_FRAME_TIMES

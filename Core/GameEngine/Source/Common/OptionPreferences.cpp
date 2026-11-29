@@ -68,7 +68,9 @@ OptionPreferences::OptionPreferences()
 		SetCustomControlBarSelection(rebornPreferences["UseCustomControlBar"] == "yes");
 	}
 
-	if (rebornPreferences["UseCustomMaxCameraHeight"] == "yes" &&
+	// Reborn: Constructing the Options menu must not replace an active network player's host limit.
+	if (CanUseRebornPersonalCameraHeight() &&
+		rebornPreferences["UseCustomMaxCameraHeight"] == "yes" &&
 		!rebornPreferences["MaxCameraHeight"].isEmpty())
 	{
 		Real value = (Real)atof(rebornPreferences["MaxCameraHeight"].str());

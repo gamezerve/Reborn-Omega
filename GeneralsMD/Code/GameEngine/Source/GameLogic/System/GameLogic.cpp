@@ -50,6 +50,7 @@
 #include "Common/Player.h"
 #include "Common/PlayerList.h"
 #include "Common/PlayerTemplate.h"
+#include "Common/RebornOmegaPreferences.h" // Reborn: Initialize replay and spectator cameras from local preferences.
 #include "Common/Radar.h"
 #include "Common/RandomValue.h"
 #include "Common/Recorder.h"
@@ -2145,6 +2146,12 @@ void GameLogic::tryStartNewGame( Bool loadingSaveGame )
 
 	// update the loadscreen
 	updateLoadProgress(LOAD_PROGRESS_POST_PRELOAD_ASSETS);
+
+	// Reborn: Ignore the recorded room limit in replay playback. The local camera handles network observer entry.
+	if (m_gameMode == GAME_REPLAY)
+	{
+		ApplyRebornPersonalCameraHeight();
+	}
 
 	TheTacticalView->setAngleToDefault();
 	TheTacticalView->setPitchToDefault();
