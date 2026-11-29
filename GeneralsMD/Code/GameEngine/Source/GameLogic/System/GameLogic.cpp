@@ -2228,6 +2228,10 @@ void GameLogic::tryStartNewGame( Bool loadingSaveGame )
 			const Coord3D lookDestination =
 				*introLook->getLocation();
 
+			// Reborn: Seed Scene 1 at retail height before its first frame, without changing the player's preference.
+			if (!loadingSaveGame && m_gameMode == GAME_SINGLE_PLAYER && TheScriptActions)
+				TheScriptActions->prepareRebornOpeningCinematicCamera();
+
 			TheTacticalView->lookAt(&startPosition);
 
 			Vector2 dir(
@@ -2254,13 +2258,15 @@ void GameLogic::tryStartNewGame( Bool loadingSaveGame )
 				DEBUG_LOG((
 					"GLA05 initial cinematic camera fix: "
 					"start=%s lookAt=%s "
-					"position=(%.2f, %.2f, %.2f) angle=%.4f",
+					"position=(%.2f, %.2f, %.2f) angle=%.4f height=%.1f maxHeight=%.1f",
 					"INTRO_Camera_Sc.1_Start",
 					"INTRO_Camera_Sc.1_Goto_Lookat",
 					startPosition.x,
 					startPosition.y,
 					startPosition.z,
-					angle));
+					angle,
+					TheTacticalView->getHeightAboveGround(),
+					TheTacticalView->getMaxHeightAboveGround()));
 			}
 		}
 	}

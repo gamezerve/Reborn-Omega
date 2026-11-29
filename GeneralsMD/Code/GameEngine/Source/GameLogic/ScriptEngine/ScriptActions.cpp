@@ -4142,6 +4142,20 @@ void ScriptActions::doMergeTeamIntoTeam(const AsciiString& teamSrcName, const As
 }
 
 //-------------------------------------------------------------------------------------------------
+/** Reborn: Establish the retail opening camera while retaining the gameplay limit for ENABLE_INPUT. */
+//-------------------------------------------------------------------------------------------------
+void ScriptActions::prepareRebornOpeningCinematicCamera()
+{
+	if (TheTacticalView)
+	{
+		m_rebornSavedMaxCameraHeight = TheTacticalView->getMaxHeightAboveGround();
+		TheTacticalView->setMaxHeightAboveGround(ViewDefaultMaxHeightAboveTerrain);
+		TheTacticalView->setUserControlled(false);
+		TheTacticalView->setZoomToDefault();
+	}
+}
+
+//-------------------------------------------------------------------------------------------------
 /** doDisableInput */
 //-------------------------------------------------------------------------------------------------
 void ScriptActions::doDisableInput()

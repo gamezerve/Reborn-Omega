@@ -53,6 +53,7 @@ public:
 
 	// Called by the script engine in postProcessLoad()
 	virtual void doEnableOrDisableObjectDifficultyBonuses(Bool enableBonuses) = 0;
+	virtual void prepareRebornOpeningCinematicCamera() = 0; ///< Reborn: Set the retail starting height before the first cinematic frame.
 };
 extern ScriptActionsInterface *TheScriptActions;   ///< singleton definition
 
@@ -78,6 +79,7 @@ public:
 	virtual void closeWindows( Bool suppressNewWindows ) override;
 
 	virtual void doEnableOrDisableObjectDifficultyBonuses(Bool enableBonuses) override;
+	virtual void prepareRebornOpeningCinematicCamera() override; ///< Reborn: Keep the gameplay height for the intro-to-play handoff.
 
 protected:
 
