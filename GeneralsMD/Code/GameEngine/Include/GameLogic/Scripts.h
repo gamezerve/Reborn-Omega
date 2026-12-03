@@ -468,7 +468,6 @@ public:
 		TEAM_ALL_USE_COMMANDBUTTON_ON_NEAREST_ENEMY_BUILDING,	///< Tell the team to use the commandbutton on the nearest enemy building
 		TEAM_ALL_USE_COMMANDBUTTON_ON_NEAREST_ENEMY_BUILDING_CLASS,	///< Tell the team to use the commandbutton on the nearest enemy building class
 		TEAM_ALL_USE_COMMANDBUTTON_ON_NEAREST_OBJECTTYPE,	///< Tell the team to use the commandbutton on the nearest enemy object of type
-		TEAM_ALL_USE_COMMANDBUTTON_ON_NEAREST_OBJECTTYPE_WITH_STATUS, ///< Reborn: Tell the team to use the commandbutton on the nearest enemy object of type with certain status
 		TEAM_PARTIAL_USE_COMMANDBUTTON,						///< Tell some percentage of the team to use the commandbutton on
 		TEAM_CAPTURE_NEAREST_UNOWNED_FACTION_UNIT,///< Tell the team to capture the nearest unowned faction unit (unit whose pilot has been killed by Jarmen Kell)
 		PLAYER_CREATE_TEAM_FROM_CAPTURED_UNITS,		///< Tell the player to create a new named team from all the units who have been captured.
@@ -562,6 +561,9 @@ public:
 
 		// Reborn: Follow a waypoint path only when the named dozer is free to move.
 		ACTION_REBORN_NAMED_FOLLOW_WAYPOINTS_UNLESS_BUILDING,
+
+		// Reborn: Append custom actions so legacy maps keep their serialized action IDs.
+		TEAM_ALL_USE_COMMANDBUTTON_ON_NEAREST_OBJECTTYPE_WITH_STATUS, ///< Reborn: Tell the team to use the commandbutton on the nearest enemy object of type with certain status
 
 		// add new items here, please
 		NUM_ITEMS
