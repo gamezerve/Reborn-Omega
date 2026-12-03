@@ -5787,20 +5787,23 @@ void TintEnvelope::update()
 			m_affect = FALSE;
 			break;
 		}
-		case ( ENVELOPE_STATE_DECAY ) : // much more likely than attack
+		case ( ENVELOPE_STATE_DECAY ) :
 		{
-			const Vector3 decayRate = m_decayRate * timeScale;
+			if (timeScale <= 0.0f)
+				break;
 
-			if (decayRate.Length() > m_currentColor.Length() || m_currentColor.Length() <= FADE_RATE_EPSILON)
+			// Reborn: Keep the configured fade speed, but fade the current tint toward neutral even if an attack was interrupted.
+			const Real distanceToNeutral = m_currentColor.Length();
+			const Real decayStep = m_decayRate.Length() * timeScale;
+			if (distanceToNeutral <= FADE_RATE_EPSILON || decayStep <= 0.0f || decayStep >= distanceToNeutral)
 			{
-				// We are at rest
+				m_currentColor.Set(0, 0, 0);
 				m_envState = ENVELOPE_STATE_REST;
 				m_affect = FALSE;
 			}
 			else
 			{
-				// Add the decayRate to the current color
-				Vector3::Add( decayRate, m_currentColor, &m_currentColor );
+				m_currentColor *= (distanceToNeutral - decayStep) / distanceToNeutral;
 				m_affect = TRUE;
 			}
 			break;
