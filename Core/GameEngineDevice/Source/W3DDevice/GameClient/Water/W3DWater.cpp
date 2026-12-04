@@ -169,9 +169,10 @@ static Int getRiverVertexDiffuse(W3DShroud *shroud, Real x, Real y, Real shadeR,
 	if (!shroud)
 		return diffuse;
 
-	Int cellX = (Int)(x / shroud->getCellWidth());
-	Int cellY = (Int)(y / shroud->getCellHeight());
-	W3DShroudLevel level = shroud->getShroudLevel(cellX, cellY);
+	// Reborn: Sample the active border shroud and keep negative coordinates out of the first map cell.
+	Int cellX = REAL_TO_INT_FLOOR(x / shroud->getCellWidth());
+	Int cellY = REAL_TO_INT_FLOOR(y / shroud->getCellHeight());
+	W3DShroudLevel level = shroud->getShroudLevelIncludingBorder(cellX, cellY);
 	Real shroudScale = (Real)level / 255.0f;
 	return GameMakeColor(
 		(Int)(shadeR * shroudScale),
