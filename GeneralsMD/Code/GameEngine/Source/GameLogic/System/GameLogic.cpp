@@ -2018,6 +2018,20 @@ void GameLogic::tryStartNewGame( Bool loadingSaveGame )
 
 				PathfindLayerEnum	layer = TheTerrainLogic->getLayerForDestination(&pos);
 				obj->setLayer(layer);
+
+				// Reborn: Place ShellMap1's parked US vehicles on the same cells they would
+				// snap to during their first idle update, before the shell is drawn.
+				if (layer == LAYER_GROUND && isInShellGame() &&
+					TheGlobalData->m_mapName.compareNoCase("Maps\\ShellMap1\\ShellMap1.map") == 0 &&
+					originalOwner.compareNoCase("teamPlyrAmerica") == 0 &&
+					(thingTemplate->getName().compare("AmericaVehicleHumvee") == 0 ||
+					 thingTemplate->getName().compare("AmericaTankCrusader") == 0))
+				{
+					Coord3D cellPosition = *obj->getPosition();
+					TheAI->pathfinder()->snapPosition(obj, &cellPosition);
+					obj->setPosition(&cellPosition);
+				}
+
 				// Now onCreates were called at the constructor.  This magically created
 				// thing needs to be considered as Built for Game specific stuff.
 				for (BehaviorModule** m = obj->getBehaviorModules(); *m; ++m)
