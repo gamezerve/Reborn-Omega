@@ -1626,6 +1626,11 @@ void ScriptActions::doModCameraFinalLookToward(const AsciiString& waypoint)
 			waypoint == "INTRO_Camera_SC3_LookAt02" ||
 			waypoint == "INTRO_Camera_Final_Rot");
 
+	// Reborn: The opening CHI06 cut clears the camera path before its initial look command.
+	const Bool fixCHI06OpeningLook =
+		mapName.compareNoCase("Maps\\CHI06\\CHI06.map") == 0 &&
+		waypoint == "INTRO_Camera_Sc.1_Lookat";
+
 	// Reborn: Fix for the affected GLA04 intro camera sequences.
 	const Bool fixGLA04IntroLook5 =
 		mapName.compareNoCase("Maps\\GLA04\\GLA04.map") == 0 &&
@@ -1644,7 +1649,11 @@ void ScriptActions::doModCameraFinalLookToward(const AsciiString& waypoint)
 				destination.y,
 				destination.z));
 
-			if (fixGLA04IntroLook5)
+			if (fixCHI06OpeningLook)
+			{
+				TheTacticalView->cameraLookTowardImmediate(&destination);
+			}
+			else if (fixGLA04IntroLook5)
 			{
 				// Reborn: Apply the intended horizontal look direction immediately after
 				// the zero-duration camera repositioning used by this GLA04 intro shot.

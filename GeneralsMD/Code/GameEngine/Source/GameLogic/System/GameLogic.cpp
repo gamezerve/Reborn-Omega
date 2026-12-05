@@ -2225,6 +2225,13 @@ void GameLogic::tryStartNewGame( Bool loadingSaveGame )
 	}
 #endif
 
+	// Reborn: Start CHI06 at the retail camera height before the opening scripts run.
+	if (!loadingSaveGame && m_gameMode == GAME_SINGLE_PLAYER && TheScriptActions &&
+		TheGlobalData->m_mapName.compareNoCase("Maps\\CHI06\\CHI06.map") == 0)
+	{
+		TheScriptActions->prepareRebornOpeningCinematicCamera();
+	}
+
 	// Reborn: GLA05 Intro Initial Camera Fix
 	if (TheGlobalData->m_mapName.compareNoCase("Maps\\GLA05\\GLA05.map") == 0)
 	{
