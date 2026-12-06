@@ -107,6 +107,10 @@ void FireWeaponWhenDeadBehavior::onDie( const DamageInfo *damageInfo )
 
 	if (d->m_deathWeapon)
 	{
+		// Reborn: Play the opt-in effect only when another death type triggers this detonation.
+		if (d->m_nonSuicideDeathFX && damageInfo->in.m_deathType != DEATH_SUICIDED)
+			FXList::doFXPos(d->m_nonSuicideDeathFX, obj->getPosition());
+
 		// fire the default weapon
 	  TheWeaponStore->createAndFireTempWeapon(d->m_deathWeapon, obj, obj->getPosition());
 	}

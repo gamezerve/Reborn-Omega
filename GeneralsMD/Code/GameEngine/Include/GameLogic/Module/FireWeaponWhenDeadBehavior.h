@@ -36,6 +36,8 @@
 #include "GameLogic/Module/UpgradeModule.h"
 
 
+class FXList; // Reborn: Optional effect for externally triggered detonations.
+
 //-------------------------------------------------------------------------------------------------
 class FireWeaponWhenDeadBehaviorModuleData : public BehaviorModuleData
 {
@@ -44,6 +46,8 @@ public:
 	Bool									m_initiallyActive;
 	DieMuxData						m_dieMuxData;
 	const WeaponTemplate* m_deathWeapon;						///< fire this weapon when we are damaged
+
+	const FXList* m_nonSuicideDeathFX = nullptr; ///< Reborn: Extra effect only when a death weapon triggers without suicide.
 
 	FireWeaponWhenDeadBehaviorModuleData()
 	{
@@ -57,6 +61,7 @@ public:
 		{
 			{ "StartsActive",	INI::parseBool, nullptr, offsetof( FireWeaponWhenDeadBehaviorModuleData, m_initiallyActive ) },
 			{ "DeathWeapon", INI::parseWeaponTemplate,	nullptr, offsetof( FireWeaponWhenDeadBehaviorModuleData, m_deathWeapon ) },
+			{ "NonSuicideDeathFX", INI::parseFXList, nullptr, offsetof( FireWeaponWhenDeadBehaviorModuleData, m_nonSuicideDeathFX ) }, // Reborn: Opt-in only.
 			{ nullptr, nullptr, nullptr, 0 }
 		};
 
