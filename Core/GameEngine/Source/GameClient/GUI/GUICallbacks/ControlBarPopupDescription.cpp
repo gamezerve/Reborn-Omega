@@ -1792,12 +1792,15 @@ void ControlBar::populateBuildTooltipLayout( const CommandButton *commandButton,
 
 			if (autoDepositData)
 			{
-				Int baseAmount = autoDepositData->m_depositAmount;
+				// Reborn: Fake buildings show zero income in the build preview.
+				const Bool showZeroIncome = infoTemplate->isKindOf(KINDOF_FS_FAKE) && !autoDepositData->m_isActualMoney;
+				Int baseAmount = showZeroIncome ? 0 : autoDepositData->m_depositAmount;
 				Int displayAmount = baseAmount;
 				Int potentialBoost = 0;
 				UnicodeString boostUpgradeDisplay = UnicodeString::TheEmptyString;
 
-				for (std::list<upgradePair>::const_iterator it = autoDepositData->m_upgradeBoost.begin(); it != autoDepositData->m_upgradeBoost.end(); ++it)
+				for (std::list<upgradePair>::const_iterator it = autoDepositData->m_upgradeBoost.begin();
+					!showZeroIncome && it != autoDepositData->m_upgradeBoost.end(); ++it)
 				{
 					const UpgradeTemplate* boostUpgrade = TheUpgradeCenter->findUpgrade(it->type.c_str());
 
@@ -2451,7 +2454,10 @@ void ControlBar::showSelectedUnitTooltipLayout(GameWindow* window, Object* obj)
 		}
 	}
 
-	if (localPlayer && ownerPlayer && localPlayer->getRelationship(ownerPlayer->getDefaultTeam()) == ENEMIES)
+	// Reborn: Use the same enemy check for fake building health and income.
+	const Bool isEnemyObject = localPlayer && ownerPlayer &&
+		localPlayer->getRelationship(ownerPlayer->getDefaultTeam()) == ENEMIES;
+	if (isEnemyObject)
 	{
 		if (thing && thing->isKindOf(KINDOF_FS_FAKE) && thing->getRebornFakeBaseObject().isNotEmpty())
 		{
@@ -2917,14 +2923,17 @@ if (obj &&
 
 				if (autoData)
 				{
-					Int baseAmount = autoData->m_depositAmount;
+					// Reborn: Fake buildings show zero income only when not viewed by an enemy.
+					const Bool showZeroIncome = !isEnemyObject && thing->isKindOf(KINDOF_FS_FAKE) && !autoData->m_isActualMoney;
+					Int baseAmount = showZeroIncome ? 0 : autoData->m_depositAmount;
 					Int activeBoost = 0;
 					Int displayAmount = baseAmount;
 					UnicodeString boostUpgradeDisplay = UnicodeString::TheEmptyString;
 
 					Player* controllingPlayer = obj->getControllingPlayer();
 
-					for (std::list<upgradePair>::const_iterator it = autoData->m_upgradeBoost.begin(); it != autoData->m_upgradeBoost.end(); ++it)
+					for (std::list<upgradePair>::const_iterator it = autoData->m_upgradeBoost.begin();
+						!showZeroIncome && it != autoData->m_upgradeBoost.end(); ++it)
 					{
 						const UpgradeTemplate* boostUpgrade = TheUpgradeCenter->findUpgrade(it->type.c_str());
 
@@ -3087,9 +3096,8 @@ if (obj &&
 				}
 			}
 
-			if (getSupplyDropZoneIncomeForTooltip(thing, obj, player, supplyDropText))
-			{
-			}
+			// Reborn: Check Supply Lines for the selected Supply Drop Zone owner.
+			getSupplyDropZoneIncomeForTooltip(thing, obj, ownerPlayer, supplyDropText);
 
 	if (!healthText.isEmpty()) { if (!infoText.isEmpty()) infoText.concat(L"\n"); infoText.concat(healthText); }
 	if (!powerText.isEmpty()) { if (!infoText.isEmpty()) infoText.concat(L"\n"); infoText.concat(powerText); }
