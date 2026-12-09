@@ -2715,7 +2715,7 @@ CONTROLBAR:ConstructAmericaJetKingRaptor
 END
 
 CONTROLBAR:Boss_ConstructAmericaJetKingRaptor
-"King &Raptor"
+"&King Raptor"
 END
 
 CONTROLBAR:ConstructAmericaJetRaptor
@@ -27729,7 +27729,7 @@ Version:BuildUser
 END
 
 Version:Format2
-"Version %d.%02d Reborn 1.07 by Gamezerve"
+"Version %d.%02d Reborn 1.08 by Gamezerve"
 END
 
 Version:Format3

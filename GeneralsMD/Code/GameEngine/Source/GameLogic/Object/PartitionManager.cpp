@@ -4009,6 +4009,9 @@ Object *PartitionManager::getClosestObjects(
 	static const char* theOuterFilterNames[MAX_DEBUG_FILTER_NAMES];
 	static Int theOuterFilterCount = 0;
 	static UnsignedInt theOuterFrame = 0;
+	// Reborn: Keep IDs so the assert does not retain potentially stale Object pointers.
+	static ObjectID theOuterSourceID = INVALID_ID;
+	static ObjectID theOuterCandidateID = INVALID_ID;
 	if (theEntrancyCount != 0)
 	{
 		AsciiString outerNames, innerNames;
@@ -4024,10 +4027,23 @@ Object *PartitionManager::getClosestObjects(
 				innerNames.concat(", ");
 			innerNames.concat((*fp)->debugGetName());
 		}
-		DEBUG_CRASH(("sorry, this routine is not reentrant\n\nentrancy count: %d\nouter query frame: %u (current frame: %u)\nouter query filters: %s\ninner query filters: %s",
+		// Reborn: Report the outer source and candidate, plus the nested query origin.
+		const Object* outerSource = TheGameLogic->findObjectByID(theOuterSourceID);
+		const Object* outerCandidate = TheGameLogic->findObjectByID(theOuterCandidateID);
+		const Coord3D* innerPos = pos ? pos : (obj ? obj->getPosition() : nullptr);
+		AsciiString innerOrigin;
+		if (innerPos)
+			innerOrigin.format("(%.2f, %.2f, %.2f)", innerPos->x, innerPos->y, innerPos->z);
+		DEBUG_CRASH(("sorry, this routine is not reentrant\n\nentrancy count: %d\nouter query frame: %u (current frame: %u)"
+			"\nouter query filters: %s\ninner query filters: %s"
+			"\nouter query source: %s (%u)\nouter query candidate: %s (%u)"
+			"\ninner query origin: %s",
 			theEntrancyCount, theOuterFrame, TheGameLogic->getFrame(),
 			outerNames.isEmpty() ? "(none)" : outerNames.str(),
-			innerNames.isEmpty() ? "(none)" : innerNames.str()));
+			innerNames.isEmpty() ? "(none)" : innerNames.str(),
+			outerSource ? outerSource->getTemplate()->getName().str() : "(none)", (UnsignedInt)theOuterSourceID,
+			outerCandidate ? outerCandidate->getTemplate()->getName().str() : "(none)", (UnsignedInt)theOuterCandidateID,
+			innerOrigin.isEmpty() ? "(none)" : innerOrigin.str()));
 	}
 	else
 	{
@@ -4035,6 +4051,8 @@ Object *PartitionManager::getClosestObjects(
 		for (PartitionFilter **fp = filters; fp && *fp && theOuterFilterCount < MAX_DEBUG_FILTER_NAMES; ++fp)
 			theOuterFilterNames[theOuterFilterCount++] = (*fp)->debugGetName();
 		theOuterFrame = TheGameLogic->getFrame();
+		theOuterSourceID = obj ? obj->getID() : INVALID_ID;
+		theOuterCandidateID = INVALID_ID;
 	}
 	++theEntrancyCount;
 #endif
@@ -4126,6 +4144,11 @@ Object *PartitionManager::getClosestObjects(
 				if (!(*distProc)(objPos, objToUse, thisObj->getPosition(), thisObj, thisDistSqr, distVec, closestDistSqr))
 					continue;
 
+#ifdef RTS_DEBUG
+				// Reborn: Record the candidate before a filter can enter a nested query.
+				if (theEntrancyCount == 1)
+					theOuterCandidateID = thisObj->getID();
+#endif
 				if (!filtersAllow(filters, thisObj))
 					continue;
 
@@ -4202,6 +4225,11 @@ Object *PartitionManager::getClosestObjects(
 				continue;
 
 			// check the filters now
+#ifdef RTS_DEBUG
+			// Reborn: Record the candidate before a filter can enter a nested query.
+			if (theEntrancyCount == 1)
+				theOuterCandidateID = thisObj->getID();
+#endif
 			if (!filtersAllow(filters, thisObj))
 				continue;
 

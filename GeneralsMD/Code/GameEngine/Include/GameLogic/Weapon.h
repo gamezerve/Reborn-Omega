@@ -575,6 +575,10 @@ private:
 	const ObjectCreationList* m_projectileDetonationOCLs[LEVEL_COUNT];	///< Post-loaded lookup of name string for ease and speed (and subsystem init order)
 	const FXList* m_fireFXs[LEVEL_COUNT];															///< weapon is fired fx
 	const FXList* m_projectileDetonateFXs[LEVEL_COUNT];								///< if we have a projectile, fx for projectile blowing up
+	// Reborn: Optional upgrade-gated replacement for the projectile detonation visual.
+	const FXList* m_projectileDetonateFXOverride = nullptr;
+	AsciiString m_projectileDetonateFXOverrideRequiresUpgrade;
+	AsciiString m_projectileDetonateFXOverrideConflictsWith;
 	AudioEventRTS m_fireSound;							///< weapon is fired sound
 	UnsignedInt m_fireSoundLoopTime;				///< if nonzero, num frames for looping of fire sound
 	WeaponBonusSet* m_extraBonus;						///< optional extra per-weapon bonus

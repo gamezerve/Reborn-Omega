@@ -196,6 +196,10 @@ const FieldParse WeaponTemplate::TheWeaponTemplateFieldParseTable[] =
 	{ "FireSoundLoopTime",				INI::parseDurationUnsignedInt,					nullptr,							offsetof(WeaponTemplate, m_fireSoundLoopTime) },
 	{ "FireFX",											parseAllVetLevelsFXList,							nullptr,							offsetof(WeaponTemplate, m_fireFXs) },
 	{ "ProjectileDetonationFX",			parseAllVetLevelsFXList,							nullptr,							offsetof(WeaponTemplate, m_projectileDetonateFXs) },
+	// Reborn: Allow an upgrade to replace just the detonation FX without changing the weapon.
+	{ "ProjectileDetonationFXOverride", INI::parseFXList, nullptr, offsetof(WeaponTemplate, m_projectileDetonateFXOverride) },
+	{ "ProjectileDetonationFXOverrideRequiresUpgrade", INI::parseAsciiString, nullptr, offsetof(WeaponTemplate, m_projectileDetonateFXOverrideRequiresUpgrade) },
+	{ "ProjectileDetonationFXOverrideConflictsWith", INI::parseAsciiString, nullptr, offsetof(WeaponTemplate, m_projectileDetonateFXOverrideConflictsWith) },
 	{ "FireOCL",										parseAllVetLevelsAsciiString,					nullptr,							offsetof(WeaponTemplate, m_fireOCLNames) },
 	{ "ProjectileDetonationOCL",		parseAllVetLevelsAsciiString,					nullptr,							offsetof(WeaponTemplate, m_projectileDetonationOCLNames) },
 	{ "ProjectileExhaust",					parseAllVetLevelsPSys,								nullptr,							offsetof(WeaponTemplate, m_projectileExhausts) },
@@ -943,6 +947,22 @@ UnsignedInt WeaponTemplate::fireWeaponTemplate
 		Real reDir = reAngle != 0.0f ? (WWMath::Atan2(victimPos->y - sourcePos->y, victimPos->x - sourcePos->x)) : 0.0f;
 		VeterancyLevel v = sourceObj->getVeterancyLevel();
 		const FXList* fx = isProjectileDetonation ? getProjectileDetonateFX(v) : getFireFX(v);
+
+		// Reborn: Match upgrade-dependent detonation visuals on direct projectile hits.
+		if (isProjectileDetonation && m_projectileDetonateFXOverride)
+		{
+			const Player* owner = sourceObj->getControllingPlayer();
+			const auto hasUpgrade = [sourceObj, owner](const AsciiString& name) -> Bool
+			{
+				const UpgradeTemplate* upgrade = !name.isEmpty() && TheUpgradeCenter ? TheUpgradeCenter->findUpgrade(name) : nullptr;
+				return upgrade && (sourceObj->hasUpgrade(upgrade) || (owner && owner->hasUpgradeComplete(upgrade)));
+			};
+			if ((m_projectileDetonateFXOverrideRequiresUpgrade.isEmpty() || hasUpgrade(m_projectileDetonateFXOverrideRequiresUpgrade)) &&
+				!hasUpgrade(m_projectileDetonateFXOverrideConflictsWith))
+			{
+				fx = m_projectileDetonateFXOverride;
+			}
+		}
 
 		if ( TheGameLogic->getFrame() < firingWeapon->getSuspendFXFrame() )
 			fx = nullptr;
