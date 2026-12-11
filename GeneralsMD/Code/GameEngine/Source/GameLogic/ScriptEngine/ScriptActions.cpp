@@ -876,13 +876,14 @@ void ScriptActions::doMoveCameraTo(const AsciiString& waypoint, Real sec, Real c
 			waypoint.compareNoCase("INTRO_Camera_SC4_01") == 0
 		);
 
-	// Reborn: Keep the original Generals pitch through the USA01 air strike and the city's return below 1.0.
-	const Bool useUSA01AirStrikeGeneralsPitch =
+	// Reborn: Keep the original Generals pitch for the USA01 air strike, city return, and SCUD launch pan.
+	const Bool useUSA01GeneralsPitch =
 		mapLeaf.compareNoCase("USA01.map") == 0 &&
 		(
 			waypoint.compareNoCase("Watch Air Strike") == 0 ||
 			waypoint.compareNoCase("Watch Air Strike Slide") == 0 ||
-			waypoint.compareNoCase("Camera see City") == 0
+			waypoint.compareNoCase("Camera see City") == 0 ||
+			waypoint.compareNoCase("Up at Launch Move 2") == 0
 		);
 
 	// Reborn: Keep the first USA01 tank cut's zero-duration waypoint path for the scripted look direction.
@@ -911,7 +912,7 @@ void ScriptActions::doMoveCameraTo(const AsciiString& waypoint, Real sec, Real c
 		{
 			Coord3D destination = *way->getLocation();
 			// Reborn: Every new camera move starts with its own pitch transform.
-			TheTacticalView->setRebornGeneralsScriptedPitch(useGLA06GeneralsPitch || useUSA01AirStrikeGeneralsPitch);
+			TheTacticalView->setRebornGeneralsScriptedPitch(useGLA06GeneralsPitch || useUSA01GeneralsPitch);
 
 			if (mapName.compareNoCase("Maps\\GLA06\\GLA06.map") == 0 &&
 				waypoint.compareNoCase("INTRO_Camera_SC3_03") == 0)
