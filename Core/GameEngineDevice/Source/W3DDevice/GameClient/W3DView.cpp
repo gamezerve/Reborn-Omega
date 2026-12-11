@@ -3366,10 +3366,12 @@ void W3DView::cameraModLookToward(Coord3D *pLoc)
 			m_mcwpInfo.cameraAngle[i] = angle;
 		}
 
+		// Reborn: Identify the active map now that more than one cinematic uses the Generals pitch transform.
 		if (m_rebornGeneralsScriptedPitch)
 		{
 			DEBUG_LOG((
-				"GLA06 LOOK PATH: angle0=%.4f angle1=%.4f angle2=%.4f angle3=%.4f",
+				"GENERALS PITCH LOOK PATH: map=%s angle0=%.4f angle1=%.4f angle2=%.4f angle3=%.4f",
+				TheGlobalData->m_mapName.str(),
 				m_mcwpInfo.cameraAngle[0],
 				m_mcwpInfo.cameraAngle[1],
 				m_mcwpInfo.cameraAngle[2],
