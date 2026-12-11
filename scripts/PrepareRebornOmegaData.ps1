@@ -207,7 +207,8 @@ $MapFolders = @(
     "MD_CHI01",
     "ShellMap1",
     "ShellMapMD",
-    "Training01"
+    "Training01",
+    "USA01"
 )
 
 foreach ($MapFolder in $MapFolders)

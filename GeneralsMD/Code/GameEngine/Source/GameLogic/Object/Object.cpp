@@ -3864,7 +3864,14 @@ void Object::updateObjValuesFromMapProperties(Dict* properties)
         if ( audioToModify == nullptr )
         {
           const AudioEventInfo * baseInfo = drawable->getBaseSoundAmbientInfo();
-          DEBUG_ASSERTCRASH( baseInfo != nullptr, ("getBaseSoundAmbientInfo() return null" ) );
+          // Reborn: Identify which placed object could not resolve its ambient sound.
+          DEBUG_ASSERTCRASH( baseInfo != nullptr, (
+            "getBaseSoundAmbientInfo() return null: map='%s' object='%s' name='%s' sound='%s' customSound='%s'",
+            TheGlobalData && !TheGlobalData->m_mapName.isEmpty() ? TheGlobalData->m_mapName.str() : "<none>",
+            getTemplate()->getName().str(),
+            getName().isEmpty() ? "<unnamed>" : getName().str(),
+            drawable->getTemplate()->getSoundAmbient() ? drawable->getTemplate()->getSoundAmbient()->getEventName().str() : "<none>",
+            valStr.isEmpty() ? "<none>" : valStr.str() ) );
           if ( baseInfo != nullptr )
           {
             audioToModify = newInstance( DynamicAudioEventInfo )( *baseInfo );

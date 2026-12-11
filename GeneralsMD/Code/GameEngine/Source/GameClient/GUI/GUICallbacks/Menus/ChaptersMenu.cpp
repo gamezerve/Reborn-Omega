@@ -1235,8 +1235,7 @@ void ChaptersMenuInit(WindowLayout* layout, void* userData)
 
 
       // Reborn: Only Training (0), ChinaGen (2), GLAGen (4) and USAGen (6) will be active atm.
-      //if (i == 0 || i == 2 || i == 4 || i == 6)
-      if (i == 0 || i == 2 || i == 4)
+      if (i == 0 || i == 2 || i == 4 || i == 6)
         chapterButtons[i]->winEnable(TRUE);
       else
         chapterButtons[i]->winEnable(FALSE);

@@ -49,6 +49,12 @@ static AsciiString getThemedLayoutSourceFilename( const AsciiString &layoutIdent
 		"Menus/PopupHostGame.wnd", // Reborn: Theme the GO create-room overlay while preserving its canonical identity.
 		"Menus/PopupPlayerInfo.wnd", // Reborn: Theme the GO persona overlay while preserving its canonical identity.
 		"Menus/PopupGameSpyCreateGame.wnd",
+		// Reborn: Theme player context menus without changing the IDs used by the lobby and buddy callbacks.
+		"Menus/RCBuddiesMenu.wnd",
+		"Menus/RCBuddyRequestMenu.wnd",
+		"Menus/RCLocalPlayerMenu.wnd",
+		"Menus/RCNoProfileMenu.wnd",
+		"Menus/RCNonBuddiesMenu.wnd",
 		"Menus/WOLCustomLobby.wnd",
 		"Menus/WOLLadderScreen.wnd",
 		"Menus/WOLLoginMenu.wnd",

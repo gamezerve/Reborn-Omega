@@ -876,6 +876,11 @@ void ScriptActions::doMoveCameraTo(const AsciiString& waypoint, Real sec, Real c
 			waypoint.compareNoCase("INTRO_Camera_SC4_01") == 0
 		);
 
+	// Reborn: Keep the first USA01 tank cut's zero-duration waypoint path for the scripted look direction.
+	const Bool preserveUSA01FirstTankShotCameraMovement =
+		mapLeaf.compareNoCase("USA01.map") == 0 &&
+		waypoint.compareNoCase("Camera Low Tank Shot 1") == 0;
+
 	const Bool preserveGLA08CameraMovement =
 		mapName.compareNoCase("Maps\\GLA08\\GLA08.map") == 0 &&
 		(
@@ -1042,6 +1047,7 @@ void ScriptActions::doMoveCameraTo(const AsciiString& waypoint, Real sec, Real c
 				!preserveCHI06CameraMovement &&
 				!preserveGLA05CameraMovement &&
 				!useGLA06GeneralsPitch &&
+				!preserveUSA01FirstTankShotCameraMovement &&
 				!preserveGLA08CameraMovement)
 			{
 				TheTacticalView->setUserControlled(false);
@@ -1490,6 +1496,14 @@ void ScriptActions::doModCameraLookToward(const AsciiString& waypoint)
 	// Reborn: Apply the village cut's look direction after its instant move, including when loaded from a save.
 	if (mapName.compareNoCase("CHI03.map") == 0 &&
 		waypoint.compareNoCase("WP(Dam)_Look_From Village") == 0)
+	{
+		TheTacticalView->cameraLookTowardImmediate(&destination);
+		return;
+	}
+
+	// Reborn: Apply the second USA01 tank cut's angle before the slide starts in the same logic frame.
+	if (mapName.compareNoCase("USA01.map") == 0 &&
+		waypoint.compareNoCase("Camera Low Tank Shot 2 Look") == 0)
 	{
 		TheTacticalView->cameraLookTowardImmediate(&destination);
 		return;

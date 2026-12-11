@@ -320,6 +320,10 @@ TOOLTIP:LayoutTheme
 "Choose the visual layout theme used by supported menus. Default follows the current campaign, while Random selects one theme for each game session."
 END
 
+GUI:USA01
+"Operation: Final Justice"
+END
+
 GUI:GLA08
 "Baikonur Cosmodrome"
 END
@@ -23680,6 +23684,10 @@ OBJECT:Backhoe
 "Backhoe"
 END
 
+LOCATION:Baghdad
+"Baghdad, Iraq"
+END
+
 OBJECT:Baghdad
 "Baghdad"
 END
@@ -27729,7 +27737,7 @@ Version:BuildUser
 END
 
 Version:Format2
-"Version %d.%02d Reborn 1.08 by Gamezerve"
+"Version %d.%02d Reborn 1.09 by Gamezerve"
 END
 
 Version:Format3
