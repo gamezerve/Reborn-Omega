@@ -32,6 +32,7 @@
 #include "Common/AudioHandleSpecialValues.h"
 #include "Common/CRCDebug.h"
 #include "Common/GameAudio.h"
+#include "Common/GameState.h" // Reborn: Identify the original mission when loading a save.
 #include "Common/GlobalData.h"
 #include "Common/Money.h"
 #include "Common/PerfTimer.h"
@@ -2769,6 +2770,43 @@ StateReturnType AIAttackApproachTargetState::onEnter()
 }
 
 //----------------------------------------------------------------------------------------------------------
+/** Reborn: Refresh the approach path only for the five affected USA01 Raptor strike pairs. */
+//----------------------------------------------------------------------------------------------------------
+static Bool isUSA01RaptorApproachFixTarget(const Object* source, const Object* victim, const Weapon* weapon)
+{
+	if (!victim || !victim->getName().startsWith("Desert Tank Final ") ||
+		source->getTemplate()->getName() != "AmericaJetRaptor" || !source->getTeam() ||
+		!weapon || weapon->getName() != "RaptorJetMissileWeapon")
+		return false;
+
+	struct StrikePair
+	{
+		const char* team;
+		const char* target;
+	};
+	static const StrikePair s_pairs[] =
+	{
+		{ "Desert Final Strike 1.4", "Desert Tank Final 1.4" },
+		{ "Desert Final Strike 2.1", "Desert Tank Final 2.1" },
+		{ "Desert Final Strike 2.2", "Desert Tank Final 2.2" },
+		{ "Desert Final Strike 2.3", "Desert Tank Final 2.3" },
+		{ "Desert Final Strike 2.4", "Desert Tank Final 2.4" }
+	};
+
+	for (const StrikePair& pair : s_pairs)
+	{
+		if (victim->getName() == pair.target && source->getTeam()->getName() == pair.team &&
+			TheGameState && TheGlobalData)
+		{
+			const AsciiString pristineMap = TheGameState->getPristineMapName();
+			return TheGameState->getMapLeafName(pristineMap.isEmpty() ? TheGlobalData->m_mapName : pristineMap)
+				.compareNoCase("USA01.map") == 0;
+		}
+	}
+	return false;
+}
+
+//----------------------------------------------------------------------------------------------------------
 StateReturnType AIAttackApproachTargetState::updateInternal()
 {
 	AIUpdateInterface* ai = getMachineOwner()->getAI();
@@ -2837,6 +2875,12 @@ StateReturnType AIAttackApproachTargetState::updateInternal()
 		{
 			m_goalPosition = *victim->getPosition();
 			m_goalPosition.z = TheTerrainLogic->getGroundHeight(m_goalPosition.x, m_goalPosition.y);
+		}
+		// Reborn: Restore the original attack-path refresh for these moving Scorpions.
+		else if (ai->getLastCommandSource() == CMD_FROM_SCRIPT &&
+			isUSA01RaptorApproachFixTarget(source, victim, weapon) && !computePath())
+		{
+			return STATE_SUCCESS;
 		}
 		code = AIInternalMoveToState::update();
 
