@@ -891,6 +891,22 @@ void ScriptActions::doMoveCameraTo(const AsciiString& waypoint, Real sec, Real c
 		mapLeaf.compareNoCase("USA01.map") == 0 &&
 		waypoint.compareNoCase("Camera Low Tank Shot 1") == 0;
 
+	// Reborn: Follow Pilot changes pitch on the close-up path without issuing another camera move.
+	const Bool isUSA02 = mapLeaf.compareNoCase("USA02.map") == 0;
+	const Bool useUSA02PilotGeneralsPitch =
+		isUSA02 && waypoint.compareNoCase("INTRO_Camera_Pilot_CU") == 0;
+
+	// Reborn: Keep the USA02 opening camera paths active so each cut applies its scripted look direction, zoom and pitch.
+	const Bool preserveUSA02OpeningCameraMovement =
+		isUSA02 &&
+		(
+			waypoint.compareNoCase("INTRO_Camera_Sc.1_Start") == 0 ||
+			waypoint.compareNoCase("INTRO_Camera_Sc1.2_Start") == 0 ||
+			waypoint.compareNoCase("INTRO_Camera_Sc.2") == 0 ||
+			waypoint.compareNoCase("INTRO_CrashSite") == 0 ||
+			useUSA02PilotGeneralsPitch
+		);
+
 	const Bool preserveGLA08CameraMovement =
 		mapName.compareNoCase("Maps\\GLA08\\GLA08.map") == 0 &&
 		(
@@ -912,7 +928,8 @@ void ScriptActions::doMoveCameraTo(const AsciiString& waypoint, Real sec, Real c
 		{
 			Coord3D destination = *way->getLocation();
 			// Reborn: Every new camera move starts with its own pitch transform.
-			TheTacticalView->setRebornGeneralsScriptedPitch(useGLA06GeneralsPitch || useUSA01GeneralsPitch);
+			TheTacticalView->setRebornGeneralsScriptedPitch(
+				useGLA06GeneralsPitch || useUSA01GeneralsPitch || useUSA02PilotGeneralsPitch);
 
 			if (mapName.compareNoCase("Maps\\GLA06\\GLA06.map") == 0 &&
 				waypoint.compareNoCase("INTRO_Camera_SC3_03") == 0)
@@ -1058,6 +1075,7 @@ void ScriptActions::doMoveCameraTo(const AsciiString& waypoint, Real sec, Real c
 				!preserveGLA05CameraMovement &&
 				!useGLA06GeneralsPitch &&
 				!preserveUSA01FirstTankShotCameraMovement &&
+				!preserveUSA02OpeningCameraMovement &&
 				!preserveGLA08CameraMovement)
 			{
 				TheTacticalView->setUserControlled(false);

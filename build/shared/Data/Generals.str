@@ -320,6 +320,10 @@ TOOLTIP:LayoutTheme
 "Choose the visual layout theme used by supported menus. Default follows the current campaign, while Random selects one theme for each game session."
 END
 
+GUI:USA02
+"Operation: Treasure Hunt"
+END
+
 GUI:USA01
 "Operation: Final Justice"
 END
@@ -23566,6 +23570,10 @@ END
 
 OBJECT:Akmola
 "Akmola"
+END
+
+LOCATION:AlHanad
+"Al Hanad, Yemen"
 END
 
 OBJECT:AlHanad

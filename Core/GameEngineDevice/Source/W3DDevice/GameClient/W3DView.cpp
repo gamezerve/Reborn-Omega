@@ -3021,6 +3021,17 @@ void W3DView::lookAt( const Coord3D *o )
 		}
 		if (blurDestinationHeight > 0.0f)
 		{
+			// Reborn: End the USA02 pilot shot at the hidden jump so the base uses its normal camera transform.
+			if (m_rebornGeneralsScriptedPitch &&
+				(TheGlobalData->m_mapName.endsWithNoCase("\\USA02.map") ||
+				 TheGlobalData->m_mapName.endsWithNoCase("/USA02.map") ||
+				 TheGlobalData->m_mapName.compareNoCase("USA02.map") == 0))
+			{
+				// Reborn: Stop the unfinished pilot zoom before it can overwrite the base camera height.
+				removeScriptedState(Scripted_Zoom);
+				setRebornGeneralsScriptedPitch(false);
+			}
+
 			// Reborn: Set the destination pose under the blur peak, never at the start of zoom-in.
 			m_heightAboveGround = blurDestinationHeight;
 #if PRESERVE_RETAIL_SCRIPTED_CAMERA
