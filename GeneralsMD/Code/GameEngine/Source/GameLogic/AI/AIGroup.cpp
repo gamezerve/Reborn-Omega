@@ -3213,12 +3213,33 @@ void AIGroup::groupDoCommandButton( const CommandButton *commandButton, CommandS
 	std::list<Object *>::iterator i;
 	Object *source;
 
+#if !RETAIL_COMPATIBLE_CRC
+	// Reborn: A Ranger's flashbang order must not lock Missile Defenders into their Laser Lock weapon.
+	const Bool isScriptedFlashbangSwitch = cmdSource == CMD_FROM_SCRIPT && commandButton &&
+		commandButton->getCommandType() == GUI_COMMAND_SWITCH_WEAPON &&
+		commandButton->getName().compareNoCase("Command_AmericaRangerSwitchToFlagBangGrenades") == 0;
+#endif
+
 	for( i = m_memberList.begin(); i != m_memberList.end(); ++i )
 	{
 
 		// get object
 		source = *i;
 
+#if !RETAIL_COMPATIBLE_CRC
+		if (isScriptedFlashbangSwitch)
+		{
+			const CommandSet *commandSet = TheControlBar->findCommandSet(source->getCommandSetString());
+			if (!commandSet)
+				continue;
+
+			Int slot = 0;
+			while (slot < MAX_COMMANDS_PER_SET && commandSet->getCommandButton(slot) != commandButton)
+				++slot;
+			if (slot == MAX_COMMANDS_PER_SET)
+				continue;
+		}
+#endif
 		source->doCommandButton( commandButton, cmdSource );
 	}
 }
