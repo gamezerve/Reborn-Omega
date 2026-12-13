@@ -1116,6 +1116,14 @@ void ScriptActions::doMoveCameraTo(const AsciiString& waypoint, Real sec, Real c
 					easeIn * 1000.0f,
 					easeOut * 1000.0f);
 
+				// Reborn: Ease down to 310 above the destination terrain during USA04's Stinger pan, keeping closer views intact.
+				if (sec > 0.0f && mapLeaf.compareNoCase("USA04.map") == 0 &&
+					waypoint.compareNoCase("StingerCamera") == 0 &&
+					TheTacticalView->getCurrentHeightAboveGround() > ViewDefaultMaxHeightAboveTerrain)
+				{
+					TheTacticalView->cameraModFinalZoom(1.0f);
+				}
+
 				DEBUG_LOG((
 					"doMoveCameraTo: waypoint=%s "
 					"destination=(%.2f, %.2f, %.2f), sec=%.2f",

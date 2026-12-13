@@ -30,10 +30,13 @@
 // USER INCLUDES //////////////////////////////////////////////////////////////////////////////////
 #include "PreRTS.h"	// This must go first in EVERY cpp file in the GameEngine
 
+#include "Common/GameState.h"
+#include "Common/GlobalData.h"
 #include "Common/Player.h"
 #include "Common/RandomValue.h"
 #include "Common/ThingFactory.h"
 #include "Common/Xfer.h"
+#include "GameLogic/GameLogic.h"
 #include "GameLogic/Object.h"
 #include "GameLogic/ObjectCreationList.h"
 #include "GameLogic/PartitionManager.h"
@@ -210,6 +213,18 @@ void OCLSpecialPower::doSpecialPowerAtLocation( const Coord3D *loc, Real angle, 
 			break;
 		case USE_OWNER_OBJECT:
 			creationCoord.set( targetCoord );
+			// Reborn: Use the original mission name when resuming a saved USA01 or USA04 game.
+			if (TheGameLogic && TheGameLogic->isInSinglePlayerGame() && TheGameState && TheGlobalData)
+			{
+				const AsciiString pristineMap = TheGameState->getPristineMapName();
+				const AsciiString mapLeaf = TheGameState->getMapLeafName(pristineMap.isEmpty() ? TheGlobalData->m_mapName : pristineMap);
+				if (mapLeaf.compareNoCase("USA01.map") == 0 || mapLeaf.compareNoCase("USA04.map") == 0)
+				{
+					// Reborn: Select the createOwner overload so the scripted aircraft delivers its own payload.
+					ObjectCreationList::create( ocl, getObject(), &creationCoord, &targetCoord, false );
+					break;
+				}
+			}
 			ObjectCreationList::create( ocl, getObject(), &creationCoord, &targetCoord, angle, false );
 			break;
 		case CREATE_ABOVE_LOCATION:

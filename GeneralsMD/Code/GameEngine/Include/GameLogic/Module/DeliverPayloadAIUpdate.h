@@ -330,6 +330,7 @@ public:
 	void setVisibleItemsDelivered( Int num ) { m_visibleItemsDelivered = num; }
 
 	Bool isCloseEnoughToTarget();
+	Bool isUSA04BomberOnTemporaryApproach() const; // Reborn: Check the active approach over the scripted exit path.
 	Bool isOffMap() const;
 	Real calcMinTurnRadius(Real* timeToTravelThatDist) const;
 

@@ -29,6 +29,8 @@
 
 #define DEFINE_WEAPONSLOTTYPE_NAMES
 
+#include "Common/GameState.h"
+#include "Common/GlobalData.h"
 #include "Common/Player.h"
 #include "Common/RandomValue.h"
 #include "Common/ThingFactory.h"
@@ -37,6 +39,7 @@
 #include "GameClient/Drawable.h"
 #include "GameClient/FXList.h"
 #include "GameClient/InGameUI.h"
+#include "GameLogic/GameLogic.h"
 #include "GameLogic/Locomotor.h"
 #include "GameLogic/Module/SmartBombTargetHomingUpdate.h"
 #include "GameLogic/Module/GenerateMinefieldBehavior.h"
@@ -359,6 +362,33 @@ Real DeliverPayloadAIUpdate::calcMinTurnRadius(Real* timeToTravelThatDist) const
 
 
 //-------------------------------------------------------------------------------------------------
+/** Reborn: Recognize the USA04 B-52s' temporary delivery move while their scripted exit path remains the main state. */
+//-------------------------------------------------------------------------------------------------
+Bool DeliverPayloadAIUpdate::isUSA04BomberOnTemporaryApproach() const
+{
+	if (getAIStateType() != AI_FOLLOW_WAYPOINT_PATH_AS_INDIVIDUALS ||
+		getLastCommandSource() != CMD_FROM_SCRIPT || getStateMachine()->getTemporaryState() != AI_MOVE_TO)
+		return false;
+
+	// Reborn: AI moves copy the requested coordinates directly. A goal object takes precedence over that position.
+	const Coord3D* goal = getGoalPosition();
+	if (getStateMachine()->getGoalObject() || goal->x != m_moveToPos.x || goal->y != m_moveToPos.y || goal->z != m_moveToPos.z)
+		return false;
+
+	const Object* owner = getObject();
+	if ((owner->getName() != "CarpetBomber2" && owner->getName() != "CarpetBomber3") ||
+		owner->getTemplate()->getName() != "AmericaJetB52")
+		return false;
+
+	if (!TheGameLogic || !TheGameLogic->isInSinglePlayerGame() || !TheGameState || !TheGlobalData)
+		return false;
+
+	const AsciiString pristineMap = TheGameState->getPristineMapName();
+	return TheGameState->getMapLeafName(pristineMap.isEmpty() ? TheGlobalData->m_mapName : pristineMap)
+		.compareNoCase("USA04.map") == 0;
+}
+
+//-------------------------------------------------------------------------------------------------
 Bool DeliverPayloadAIUpdate::isCloseEnoughToTarget()
 {
 	// In addition to testing distance, it is also sensitive to being in/outward bound
@@ -611,7 +641,8 @@ StateReturnType ApproachState::update()
 	if (ai->isCloseEnoughToTarget())
 		return STATE_SUCCESS;
 
-	if (ai->getAIStateType() != AI_MOVE_TO)
+	// Reborn: Let the active USA04 approach continue without restarting its move every frame.
+	if (ai->getAIStateType() != AI_MOVE_TO && !ai->isUSA04BomberOnTemporaryApproach())
 	{
     if ( ai->getAIStateType() == AI_IDLE )
     // Because something outside us has told us to IDLE, so geez, ignore it and try our approach again
