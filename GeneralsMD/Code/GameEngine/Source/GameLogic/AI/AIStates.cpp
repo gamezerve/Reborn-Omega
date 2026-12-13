@@ -1199,6 +1199,12 @@ Bool wantToSquishTarget( State *thisState, void* userData )
 		}
 		if( obj->getAI() && (obj->getAI()->getWhichTurretForCurWeapon() != TURRET_INVALID) )
 		{
+			// Reborn: Pursuit rejects stuck units, so keep aiming instead of restarting the chase in the same frame.
+			if (obj->getAI()->isBlockedAndStuck())
+			{
+				return false;
+			}
+
 			// I can only decide to crush-attack if I am attacking with a turreted weapon.
 			if (TheAI->getAiData()->m_aiCrushesInfantry) {
 				if (obj && obj->getControllingPlayer() &&
