@@ -453,6 +453,30 @@ void W3DShroud::fillBorderShroudData(W3DShroudLevel level, SurfaceClass* pDestSu
 /**Set the shroud color within the border area of the map*/
 void W3DShroud::setBorderShroudLevel(W3DShroudLevel level)
 {
+	// Reborn: USA02 shrinks the playable area after the intro. Allied pilots leave visible
+	// cells outside the new grid, where the normal shroud refresh can no longer reach them.
+	if (m_shroudData && ThePartitionManager && TheGlobalData &&
+		m_boderShroudLevel == TheGlobalData->m_clearAlpha && level == TheGlobalData->m_shroudAlpha &&
+		(TheGlobalData->m_mapName.endsWithNoCase("\\USA02.map") ||
+		 TheGlobalData->m_mapName.endsWithNoCase("/USA02.map") ||
+		 TheGlobalData->m_mapName.compareNoCase("USA02.map") == 0))
+	{
+		const Int activeWidth = ThePartitionManager->getCellCountX();
+		const Int activeHeight = ThePartitionManager->getCellCountY();
+		for (Int y = 0; y < m_numCellsY; ++y)
+		{
+			const Int firstOutside = y < activeHeight ? activeWidth : 0;
+			for (Int x = firstOutside; x < m_numCellsX; ++x)
+			{
+				setShroudLevel(x, y, level);
+#ifdef DO_FOG_INTERPOLATION
+				// Reborn: Keep the fade from restoring the intro's visibility on the next frame.
+				m_currentFogData[x + y * m_numCellsX] = level;
+#endif
+			}
+		}
+	}
+
 	m_boderShroudLevel = level;
 	m_clearDstTexture = TRUE;
 }

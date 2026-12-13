@@ -2186,6 +2186,8 @@ void W3DView::draw()
 	Bool doExtraRender = false;
 	CustomScenePassModes customScenePassMode  = SCENE_PASS_DEFAULT;
 	Bool preRenderResult = false;
+	// Reborn: Only restore and redraw a camera target that this pass actually hid.
+	DrawableID hiddenCameraTargetID = INVALID_DRAWABLE_ID;
 
 	if (m_viewFilterMode &&
 			m_viewFilter > FT_NULL_FILTER &&
@@ -2193,12 +2195,13 @@ void W3DView::draw()
 	{
 		// Most likely will redirect rendering to a texture.
 		preRenderResult=W3DShaderManager::filterPreRender(m_viewFilter, skipRender, customScenePassMode);
-		if (!skipRender && getCameraLock())
+		if (!skipRender && getCameraLock() != INVALID_ID)
 		{
 			Object* cameraLockObj = TheGameLogic->findObjectByID(getCameraLock());
-			if (cameraLockObj)
+			Drawable* drawable = cameraLockObj ? cameraLockObj->getDrawable() : nullptr;
+			if (drawable && !drawable->isDrawableEffectivelyHidden() && !drawable->getFullyObscuredByShroud())
 			{
-				Drawable *drawable = cameraLockObj->getDrawable();
+				hiddenCameraTargetID = drawable->getID();
 				drawable->setDrawableHidden(true);
 			}
 		}
@@ -2224,12 +2227,12 @@ void W3DView::draw()
 		Bool continueTheEffect = false;
 		if (preRenderResult)	//if prerender passed, do the post render.
 			continueTheEffect = W3DShaderManager::filterPostRender(m_viewFilter, m_viewFilterMode, deltaScroll,doExtraRender);
-		if (!skipRender && getCameraLock())
+		if (hiddenCameraTargetID != INVALID_DRAWABLE_ID)
 		{
-			Object* cameraLockObj = TheGameLogic->findObjectByID(getCameraLock());
-			if (cameraLockObj)
+			// Reborn: The camera lock may have changed while rendering the scene.
+			Drawable* drawable = TheGameClient->findDrawableByID(hiddenCameraTargetID);
+			if (drawable)
 			{
-				Drawable *drawable = cameraLockObj->getDrawable();
 				drawable->setDrawableHidden(false);
 				RenderInfoClass rinfo(*m_3DCamera);
 				// Apply the camera and viewport (including depth range)

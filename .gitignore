@@ -99,3 +99,4 @@ __pycache__/
 
 # CMake build output
 /out/
+/enc_temp_folder
