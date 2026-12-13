@@ -29,6 +29,8 @@
 
 #include "PreRTS.h"	// This must go first in EVERY cpp file in the GameEngine
 
+#include <Utility/algorithm_adapter.h>
+
 #define DEFINE_SHADOW_NAMES
 
 #include "Common/ActionManager.h"
@@ -1109,7 +1111,7 @@ void InGameUI::validate()
 		m_messageDelayMS = 7500;
 	}
 #endif
-	m_messageDelayMS = max(0, m_messageDelayMS);
+	m_messageDelayMS = std::max(m_messageDelayMS, 0);
 }
 
 //-------------------------------------------------------------------------------------------------

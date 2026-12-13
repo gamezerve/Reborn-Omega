@@ -27,6 +27,8 @@
 // Author: Michael S. Booth, January 2002
 #include "PreRTS.h"	// This must go first in EVERY cpp file in the GameEngine
 
+#include <Utility/algorithm_adapter.h>
+
 
 #include "Common/ActionManager.h"
 #include "Common/AudioHandleSpecialValues.h"
@@ -538,7 +540,7 @@ StateReturnType AIRappelState::onEnter()
 
 	AIUpdateInterface *ai = obj->getAI();
 	Real MAX_RAPPEL_RATE = WWMath::Fabs(TheGlobalData->m_gravity) * (Real)LOGICFRAMES_PER_SECOND * 2.5f;
-	m_rappelRate = -min(ai->getDesiredSpeed(), MAX_RAPPEL_RATE);
+	m_rappelRate = -std::min(MAX_RAPPEL_RATE, ai->getDesiredSpeed());
 
 	return STATE_CONTINUE;
 }
@@ -613,8 +615,8 @@ StateReturnType AIRappelState::update()
 					// Garrison doesn't have reserveDoor or exitDelay, so if we do nothing, everyone will appear on top
 					// of each other and get stuck inside each others' extent (except for the first guy).  So we'll
 					// scatter the start point around a little to make it better.
-					Real offset = min(obj->getGeometryInfo().getBoundingCircleRadius(),
-														bldg->getGeometryInfo().getBoundingCircleRadius());
+					Real offset = std::min(bldg->getGeometryInfo().getBoundingCircleRadius(),
+														obj->getGeometryInfo().getBoundingCircleRadius());
 					Real angle = GameLogicRandomValueReal( PI, 2*PI );//Downish.
 					Coord3D startPosition = *bldg->getPosition();
 					startPosition.x += offset * Cos( angle );

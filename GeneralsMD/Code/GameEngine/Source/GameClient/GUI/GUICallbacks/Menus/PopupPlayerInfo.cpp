@@ -31,6 +31,8 @@
 // INCLUDES ///////////////////////////////////////////////////////////////////////////////////////
 #include "PreRTS.h"	// This must go first in EVERY cpp file in the GameEngine
 
+#include <Utility/algorithm_adapter.h>
+
 #include "Common/PlayerTemplate.h"
 #include "Common/BattleHonors.h"
 #include "Common/CustomMatchPreferences.h"
@@ -524,7 +526,7 @@ void InsertBattleHonor(GameWindow *list, const Image *image, Bool enabled, Int i
 	{
 		column = 0;
 		row = row + 1 + rowsToSkip;
-		rowsToSkip = max(rowsToSkip-1, 0);
+		rowsToSkip = std::max(0, rowsToSkip-1);
 	}
 }
 
@@ -818,7 +820,7 @@ Int CalculateRank( const PSPlayerStats& stats )
 		rankPoints += 1 * TheRankPointValues->m_completedSoloCampaigns;
 	}
 
-	rankPoints = max(0, rankPoints); // clip off negative values, since discons can push us below 0.
+	rankPoints = std::max(rankPoints, 0); // clip off negative values, since discons can push us below 0.
 
 	return rankPoints;
 
@@ -989,7 +991,7 @@ void PopulatePlayerInfoWindows( AsciiString parentWindowName )
 	win = findWindow(nullptr, parentWindowName, "StaticTextStreakValue");
 	if(win)
 	{
-		Int streak = max(stats.lossesInARow, stats.winsInARow);
+		Int streak = std::max(stats.winsInARow, stats.lossesInARow);
 		uStr.format(L"%d", streak);
 		GadgetStaticTextSetText(win, uStr);
 	}

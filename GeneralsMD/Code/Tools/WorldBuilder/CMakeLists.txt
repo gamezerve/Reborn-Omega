@@ -200,6 +200,13 @@ set(WORLDBUILDER_SRC
 
 add_executable(z_worldbuilder WIN32)
 
+set_target_file_info(z_worldbuilder
+    OUTPUT_NAME WorldBuilderZH
+    OUTPUT_SUFFIX
+    DESCRIPTION "World Builder"
+    RC_FILE res/WorldBuilder.rc
+)
+
 target_sources(z_worldbuilder PRIVATE ${WORLDBUILDER_SRC})
 
 target_include_directories(z_worldbuilder PRIVATE

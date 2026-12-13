@@ -35,6 +35,8 @@
 // INCLUDES ///////////////////////////////////////////////////////////////////////////////////////
 #include "PreRTS.h"	// This must go first in EVERY cpp file in the GameEngine
 
+#include <Utility/algorithm_adapter.h>
+
 #include "Common/GameAudio.h"
 #include "Common/MiscAudio.h"
 #include "Common/Player.h"
@@ -169,7 +171,7 @@ Bool SabotageSupplyCenterCrateCollide::executeCrateBehavior( Object *other )
 		}
 
 		//Check to see if they have the cash, otherwise, take the remainder!
-		cash = min( desiredAmount, cash );
+		cash = std::min( cash, desiredAmount );
 		if( cash > 0 )
 		{
 			//Steal the cash

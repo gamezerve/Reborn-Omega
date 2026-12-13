@@ -26,6 +26,20 @@ add_compile_definitions(
     REBORN_OMEGA_DISPLAY_NAME="${REBORN_OMEGA_DISPLAY_NAME}"
 )
 
+set(ZEROHOUR_FILEINFO_VERSION 1.4.601)
+
+if(RTS_BUILD_OPTION_REBORN)
+    set_common_file_info(
+        PRODUCT_NAME "${REBORN_OMEGA_DISPLAY_NAME}"
+        VERSION ${REBORN_OMEGA_VERSION_MAJOR}.${REBORN_OMEGA_VERSION_MINOR}.${REBORN_OMEGA_VERSION_PATCH}
+    )
+else()
+    set_common_file_info(
+        PRODUCT_NAME "Community C&C Generals Zero Hour"
+        VERSION ${ZEROHOUR_FILEINFO_VERSION}
+    )
+endif()
+
 # Add main build targets
 add_subdirectory(Code)
 

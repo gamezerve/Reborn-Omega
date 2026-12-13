@@ -10,6 +10,15 @@ set(DEBUGWINDOW_SRC
 
 add_library(core_debugwindow SHARED)
 
+set_target_properties(core_debugwindow PROPERTIES PREFIX "")
+
+set_target_file_info(core_debugwindow
+    OUTPUT_NAME DebugWindow
+    OUTPUT_SUFFIX
+    DESCRIPTION "Debug Window"
+    RC_FILE DebugWindow.rc
+)
+
 target_sources(core_debugwindow PRIVATE ${DEBUGWINDOW_SRC})
 
 target_link_libraries(core_debugwindow PRIVATE

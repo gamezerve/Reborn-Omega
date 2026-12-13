@@ -27,7 +27,14 @@ set(PARTICLEED_SRC
 )
 
 add_library(core_particleeditor SHARED)
-set_target_properties(core_particleeditor PROPERTIES OUTPUT_NAME particleeditor PREFIX "")
+set_target_properties(core_particleeditor PROPERTIES PREFIX "")
+
+set_target_file_info(core_particleeditor
+    OUTPUT_NAME ParticleEditor
+    OUTPUT_SUFFIX
+    DESCRIPTION "Particle Editor"
+    RC_FILE ParticleEditor.rc
+)
 
 target_sources(core_particleeditor PRIVATE ${PARTICLEED_SRC})
 

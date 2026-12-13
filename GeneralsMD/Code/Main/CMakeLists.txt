@@ -36,6 +36,23 @@ add_custom_target(BuildRebornOmegaInstaller
     COMMENT "Building Reborn Omega installer"
 )
 
+if(RTS_BUILD_OPTION_REBORN)
+    set_property(TARGET z_generals PROPERTY FILEINFO_FIXED_BASENAME "${REBORN_OMEGA_DISPLAY_NAME}${RTS_BUILD_OUTPUT_SUFFIX}")
+else()
+    set_property(TARGET z_generals PROPERTY FILEINFO_FIXED_BASENAME "generalszh${RTS_BUILD_OUTPUT_SUFFIX}")
+endif()
+
+if(MSVC)
+    set(rts_rc_file RC_FILE RTS.RC)
+endif()
+
+set_target_file_info(z_generals
+    OUTPUT_NAME generalszh
+    OUTPUT_SUFFIX
+    DESCRIPTION "Game App"
+    ${rts_rc_file}
+)
+
 # Use a binary name that doesn't conflict with original game.
 if("${CMAKE_SYSTEM}" MATCHES "Windows")
     if(RTS_BUILD_OPTION_REBORN)

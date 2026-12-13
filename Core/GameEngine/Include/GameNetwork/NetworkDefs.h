@@ -24,6 +24,8 @@
 
 #pragma once
 
+#include <limits>
+
 #include "Common/MessageStream.h"
 
 static constexpr const Int WOL_NAME_LEN = 64;
@@ -54,6 +56,9 @@ enum ConnectionNumbers CPP_11(: Int)
 };
 
 static constexpr const Int MAX_SLOTS = MAX_PLAYER + 1;
+
+static_assert(MAX_SLOTS <= std::numeric_limits<UnsignedByte>::digits, "ALL_SLOTS must fit in an UnsignedByte");
+static constexpr const UnsignedByte ALL_SLOTS = (1 << MAX_SLOTS) - 1;
 
 #pragma pack(push, 1)
 struct TransportMessageHeader

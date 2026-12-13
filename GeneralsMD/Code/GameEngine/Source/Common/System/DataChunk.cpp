@@ -39,6 +39,8 @@
 #include "GameLogic/ScriptEngine.h"
 #include "GameNetwork/GameInfo.h"
 
+#include <Utility/algorithm_adapter.h>
+
 // If verbose, lots of debug logging.
 #define not_VERBOSE
 
@@ -668,7 +670,7 @@ void DataChunkTableOfContents::read( ChunkInputStream &s)
 	m_headerOpened = count > 0 && !s.eof();
 
 	// adjust next ID so no ID's are reused
-	this->m_nextID = max( this->m_nextID, maxID+1 );
+	this->m_nextID = std::max( maxID+1, this->m_nextID );
 }
 
 //----------------------------------------------------------------------

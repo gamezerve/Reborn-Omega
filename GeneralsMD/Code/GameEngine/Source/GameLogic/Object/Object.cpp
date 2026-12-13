@@ -29,6 +29,8 @@
 
 // INCLUDES ///////////////////////////////////////////////////////////////////////////////////////
 #include "PreRTS.h"	// This must go first in EVERY cpp file in the GameEngine
+
+#include <Utility/algorithm_adapter.h>
 #define DEFINE_WEAPONCONDITIONMAP
 #include "Common/BitFlagsIO.h"
 #include "Common/BuildAssistant.h"
@@ -1953,7 +1955,7 @@ void Object::attemptDamage( DamageInfo *damageInfo )
 		{
 			// Calculate the shockwave taperoff amount due to distance from ground zero
 			Real shockWaveScalar = damageInfo->in.m_shockWaveVector.length();
-			Real distanceFromCenter = min(1.0f, shockWaveScalar / damageInfo->in.m_shockWaveRadius);
+			Real distanceFromCenter = std::min(shockWaveScalar / damageInfo->in.m_shockWaveRadius, 1.0f);
 			Real distanceTaper = (distanceFromCenter) * (1.0f - damageInfo->in.m_shockWaveTaperOff);
 			Real shockTaperMult = 1.0f - distanceTaper;
 
@@ -3590,17 +3592,17 @@ Bool Object::getHealthBoxDimensions(Real &healthBoxHeight, Real &healthBoxWidth)
 	if( isKindOf( KINDOF_STRUCTURE ) )
 	{
 		//enforce healthBoxHeightMinimum/Maximum
-		healthBoxHeight = min(3.0f, max(5.0f, maxHP/50));
+		healthBoxHeight = std::min(std::max(maxHP/50, 5.0f), 3.0f);
 		//enforce healthBoxWidthMinimum/Maximum
-		healthBoxWidth = min(150.0f, max(100.0f, maxHP/10));
+		healthBoxWidth = std::min(std::max(maxHP/10, 100.0f), 150.0f);
 		return true;
 	}
 	else if ( isKindOf(KINDOF_MOB_NEXUS) )
 	{
 		//enforce healthBoxHeightMinimum/Maximum
-		healthBoxHeight = min(3.0f, max(5.0f, maxHP/50));
+		healthBoxHeight = std::min(std::max(maxHP/50, 5.0f), 3.0f);
 		//enforce healthBoxWidthMinimum/Maximum
-		healthBoxWidth = min(100.0f, max(66.0f, maxHP/10));
+		healthBoxWidth = std::min(std::max(maxHP/10, 66.0f), 100.0f);
 		return true;
 	}
 	else if ( isKindOf( KINDOF_IGNORED_IN_GUI ) )
@@ -3612,9 +3614,9 @@ Bool Object::getHealthBoxDimensions(Real &healthBoxHeight, Real &healthBoxWidth)
 	else
 	{
 		//enforce healthBoxHeightMinimum/Maximum
-		healthBoxHeight = min(3.0f, max(5.0f, maxHP/50));
+		healthBoxHeight = std::min(std::max(maxHP/50, 5.0f), 3.0f);
 		//enforce healthBoxWidthMinimum/Maximum
-		healthBoxWidth = min(150.0f, max(35.0f, maxHP/10));
+		healthBoxWidth = std::min(std::max(maxHP/10, 35.0f), 150.0f);
 		return true;
 	}
 #else
