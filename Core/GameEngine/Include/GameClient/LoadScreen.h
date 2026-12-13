@@ -114,6 +114,9 @@ private:
 
 	void moveWindows( Int frame );
 
+	// Reborn: Only fade a voice started by this loading screen.
+	Bool m_briefingVoiceStarted = FALSE;
+
 	AudioEventRTS m_ambientLoop;
 	AudioHandle m_ambientLoopHandle;
 };

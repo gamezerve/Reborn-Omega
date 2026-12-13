@@ -249,7 +249,9 @@ class AudioManager : public SubsystemInterface
 
 		// this function will play an audio event rts by loading it into memory. It should not be used
 		// by anything except for the load screens.
-		virtual void friend_forcePlayAudioEventRTS(const AudioEventRTS* eventToPlay) = 0;
+		// Reborn: Report successful playback so ESC never fades an earlier briefing.
+		virtual Bool friend_forcePlayAudioEventRTS(const AudioEventRTS* eventToPlay) = 0;
+		virtual void fadeOutBriefingVoice() = 0;
 
 		// Update Listener position information
 		virtual void setListenerPosition( const Coord3D *newListenerPos, const Coord3D *newListenerOrientation );

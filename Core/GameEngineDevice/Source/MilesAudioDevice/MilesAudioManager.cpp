@@ -40,6 +40,7 @@
 
 #include "Lib/BaseType.h"
 #include "MilesAudioDevice/MilesAudioManager.h"
+#include <chrono> // Reborn: Measure briefing fades independently of the simulation clock.
 
 #include "Common/AudioAffect.h"
 #include "Common/AudioHandleSpecialValues.h"
@@ -1195,6 +1196,10 @@ void MilesAudioManager::releasePlayingAudioInListIfStopped(std::list<PlayingAudi
 //-------------------------------------------------------------------------------------------------
 void MilesAudioManager::stopAllAudioImmediately()
 {
+	// Reborn: The fade owns its quick handle until it finishes, including during device teardown.
+	if (m_briefingFade.joinable())
+		m_briefingFade.join();
+
 	std::list<PlayingAudio *>::iterator it;
 	PlayingAudio *playing;
 
@@ -3069,13 +3074,15 @@ void MilesAudioManager::releaseHandleForBink()
 }
 
 //-------------------------------------------------------------------------------------------------
-void MilesAudioManager::friend_forcePlayAudioEventRTS(const AudioEventRTS* eventToPlay)
+/** Reborn: Return whether this loading screen successfully started its briefing. */
+//-------------------------------------------------------------------------------------------------
+Bool MilesAudioManager::friend_forcePlayAudioEventRTS(const AudioEventRTS* eventToPlay)
 {
 	if (!eventToPlay->getAudioEventInfo()) {
 		getInfoForAudioEvent(eventToPlay);
 		if (!eventToPlay->getAudioEventInfo()) {
 			DEBUG_CRASH(("No info for forced audio event '%s'", eventToPlay->getEventName().str()));
-			return;
+			return FALSE;
 		}
 	}
 
@@ -3083,15 +3090,15 @@ void MilesAudioManager::friend_forcePlayAudioEventRTS(const AudioEventRTS* event
 	{
 		case AT_Music:
 			if (!isOn(AudioAffect_Music))
-				return;
+				return FALSE;
 			break;
 		case AT_SoundEffect:
 			if (!isOn(AudioAffect_Sound) || !isOn(AudioAffect_Sound3D))
-				return;
+				return FALSE;
 			break;
 		case AT_Streaming:
 			if (!isOn(AudioAffect_Speech))
-				return;
+				return FALSE;
 			break;
 	}
 
@@ -3111,11 +3118,60 @@ void MilesAudioManager::friend_forcePlayAudioEventRTS(const AudioEventRTS* event
 	AsciiString fileToPlay = event.getFilename();
 	HAUDIO haud = AIL_quick_load_and_play(fileToPlay.str(), 1, 0);
 
+	// Reborn: A missing voice must not leave ESC targeting an older handle.
+	if (!haud)
+		return FALSE;
+
 	// Even though the event type is not Speech, this is used only for mission briefings, so use the
 	// speech slider to adjust the volume.
 	// Get the volume from the event, and pass 0.5 to play the audio in the middle. (0.0 is full left, 1.0 is full right)
-	AIL_quick_set_volume(haud, event.getVolume() * getVolume(AudioAffect_Speech), 0.5);
+	m_briefingVolume = event.getVolume() * getVolume(AudioAffect_Speech);
+	AIL_quick_set_volume(haud, m_briefingVolume, 0.5f);
 	m_audioForcePlayed.push_back(haud);
+	return TRUE;
+}
+
+//-------------------------------------------------------------------------------------------------
+/** Reborn: Fade the skipped briefing even while synchronous map loading pauses audio updates. */
+//-------------------------------------------------------------------------------------------------
+void MilesAudioManager::fadeOutBriefingVoice()
+{
+	if (m_audioForcePlayed.empty())
+		return;
+
+	if (m_briefingFade.joinable())
+		m_briefingFade.join();
+
+	// Reborn: Transfer only this voice to the fade so reset cannot unload it a second time.
+	const HAUDIO voice = m_audioForcePlayed.back();
+	m_audioForcePlayed.pop_back();
+	const Real volume = m_briefingVolume;
+	try
+	{
+		m_briefingFade = std::thread([voice, volume]()
+		{
+			using namespace std::chrono;
+			const auto start = steady_clock::now();
+			const duration<Real> fadeTime = seconds(1);
+			while (true)
+			{
+				const duration<Real> elapsed = steady_clock::now() - start;
+				if (elapsed >= fadeTime)
+					break;
+
+				const Real remaining = 1.0f - elapsed / fadeTime;
+				AIL_quick_set_volume(voice, volume * remaining, 0.5f);
+				std::this_thread::sleep_for(milliseconds(10));
+			}
+			AIL_quick_set_volume(voice, 0.0f, 0.5f);
+			AIL_quick_unload(voice);
+		});
+	}
+	catch (const std::system_error &)
+	{
+		// Reborn: If the worker cannot start, still stop the skipped voice.
+		AIL_quick_unload(voice);
+	}
 }
 
 //-------------------------------------------------------------------------------------------------

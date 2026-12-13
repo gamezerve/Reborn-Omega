@@ -230,8 +230,8 @@ void SinglePlayerLoadScreen::moveWindows( Int frame )
 
 	if( frame == STATE_BEGIN_BRIEFING)
 	{
-		// add sound support here
-		TheAudio->friend_forcePlayAudioEventRTS(&TheCampaignManager->getCurrentMission()->m_briefingVoice);
+		// Reborn: Record successful playback before allowing ESC to fade this voice.
+		m_briefingVoiceStarted = TheAudio->friend_forcePlayAudioEventRTS(&TheCampaignManager->getCurrentMission()->m_briefingVoice);
 	}
 
 	if( frame == STATE_BEGIN_ANIMATING_TEXT)
@@ -568,6 +568,9 @@ void SinglePlayerLoadScreen::init( GameInfo *game )
 	// else leave the default background screen
 
 
+	// Reborn: Track ESC in both the movie and low-memory briefing paths.
+	Bool skippedByPlayer = FALSE;
+	m_briefingVoiceStarted = FALSE;
 	if(TheGameLODManager && TheGameLODManager->didMemPass())
 	{
 		// TheSuperHackers @bugfix Originally this movie render loop stopped rendering when the game window was inactive.
@@ -577,7 +580,7 @@ void SinglePlayerLoadScreen::init( GameInfo *game )
 		Int shiftedPercent = -FRAME_FUDGE_ADD + 1;
 		while (m_videoStream->frameIndex() < m_videoStream->frameCount() - 1 )
 		{
-			if (GameClient::isMovieAbortRequested())
+			if (GameClient::isMovieAbortRequested(&skippedByPlayer))
 			{
 				break;
 			}
@@ -650,7 +653,7 @@ void SinglePlayerLoadScreen::init( GameInfo *game )
 		m_location->winHide(FALSE);
 
 		// Audio was choppy so, I chopped it out!
-		TheAudio->friend_forcePlayAudioEventRTS(&TheCampaignManager->getCurrentMission()->m_briefingVoice);
+		m_briefingVoiceStarted = TheAudio->friend_forcePlayAudioEventRTS(&TheCampaignManager->getCurrentMission()->m_briefingVoice);
 
 		for(Int i = 0; i < MAX_OBJECTIVE_LINES; ++i)
 		{
@@ -674,7 +677,7 @@ void SinglePlayerLoadScreen::init( GameInfo *game )
 				m_unitDesc[i]->winHide(FALSE);
 			m_location->winHide(FALSE);
 
-			TheAudio->friend_forcePlayAudioEventRTS(&TheCampaignManager->getCurrentMission()->m_briefingVoice);
+			m_briefingVoiceStarted = TheAudio->friend_forcePlayAudioEventRTS(&TheCampaignManager->getCurrentMission()->m_briefingVoice);
 
 			for (Int i = 0; i < MAX_OBJECTIVE_LINES; ++i)
 			{
@@ -696,7 +699,7 @@ void SinglePlayerLoadScreen::init( GameInfo *game )
 			fudgeFactor = 30 * ((currTime - begin)/ INT_TO_REAL(delay ));
 			GadgetProgressBarSetProgress(m_progressBar, fudgeFactor);
 
-			if (GameClient::isMovieAbortRequested())
+			if (GameClient::isMovieAbortRequested(&skippedByPlayer))
 			{
 				break;
 			}
@@ -712,6 +715,10 @@ void SinglePlayerLoadScreen::init( GameInfo *game )
 		TheDisplay->draw();
 
 	}
+	// Reborn: Keep the natural end of a briefing and all other audio unchanged.
+	if (skippedByPlayer && m_briefingVoiceStarted)
+		TheAudio->fadeOutBriefingVoice();
+
 	setFPMode();
 	m_percent->winHide(TRUE);
 	m_ambientLoopHandle = TheAudio->addAudioEvent(&m_ambientLoop);

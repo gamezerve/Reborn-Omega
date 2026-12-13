@@ -823,8 +823,12 @@ Bool GameClient::skipCurrentIntroStage()
 	return false;
 }
 
-Bool GameClient::isMovieAbortRequested()
+Bool GameClient::isMovieAbortRequested(Bool *skippedByPlayer)
 {
+	// Reborn: Only an actual ESC skip should fade the mission briefing.
+	if (skippedByPlayer)
+		*skippedByPlayer = FALSE;
+
 	if (TheGameEngine)
 	{
 		TheGameEngine->serviceWindowsOS();
@@ -838,6 +842,8 @@ Bool GameClient::isMovieAbortRequested()
 		if (io && BitIsSet(io->state, KEY_STATE_UP))
 		{
 			io->setUsed();
+			if (skippedByPlayer)
+				*skippedByPlayer = TRUE;
 			return TRUE;
 		}
 	}

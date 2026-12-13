@@ -160,7 +160,8 @@ public:
 
 	Bool skipCurrentIntroStage();
 
-	static Bool isMovieAbortRequested();
+	// Reborn: Report an ESC skip separately from a shutdown request.
+	static Bool isMovieAbortRequested(Bool *skippedByPlayer = nullptr);
 
 protected:
 

@@ -24,6 +24,7 @@
 #include "Common/GameAudio.h"
 #include "mss/mss.h"
 #include "WWLib/mutex.h"
+#include <thread> // Reborn: Fade the briefing while the main thread loads the map.
 
 class AudioEventRTS;
 class DynamicAudioEventRTS;
@@ -203,7 +204,9 @@ class MilesAudioManager : public AudioManager
  		virtual void *getHandleForBink() override;
  		virtual void releaseHandleForBink() override;
 
-		virtual void friend_forcePlayAudioEventRTS(const AudioEventRTS* eventToPlay) override;
+		// Reborn: Allow a skipped mission briefing to fade independently of other audio.
+		virtual Bool friend_forcePlayAudioEventRTS(const AudioEventRTS* eventToPlay) override;
+		virtual void fadeOutBriefingVoice() override;
 
 		virtual UnsignedInt getNum2DSamples() const override;
 		virtual UnsignedInt getNum3DSamples() const override;
@@ -311,6 +314,9 @@ class MilesAudioManager : public AudioManager
 
 		// This is a list of all handles that are forcibly played. They always play as UI sounds.
 		std::list<HAUDIO> m_audioForcePlayed;
+		// Reborn: Retain the speech-adjusted starting volume and join before Miles shuts down.
+		Real m_briefingVolume = 0.0f;
+		std::thread m_briefingFade;
 
 		// Available handles for play. Note that there aren't handles open in advance for
 		// streaming things, only 2-D and 3-D sounds.
@@ -395,7 +401,9 @@ class MilesAudioManagerDummy : public MilesAudioManager
 	virtual void removeAllDisabledAudio() override {}
 	virtual void* getHandleForBink() override { return nullptr; }
 	virtual void releaseHandleForBink() override {}
-	virtual void friend_forcePlayAudioEventRTS(const AudioEventRTS* eventToPlay) override {}
+	// Reborn: Headless mode has no active briefing voice.
+	virtual Bool friend_forcePlayAudioEventRTS(const AudioEventRTS* eventToPlay) override { return FALSE; }
+	virtual void fadeOutBriefingVoice() override {}
 	virtual void setPreferredProvider(AsciiString providerNdx) override {}
 	virtual void setPreferredSpeaker(AsciiString speakerType) override {}
 	//virtual Real getFileLengthMS(AsciiString strToLoad) const override { return 0.0f; }

@@ -1858,6 +1858,17 @@ void ScriptActions::doMoveCameraAlongWaypointPath(const AsciiString& waypoint, R
 	for (Waypoint *way = TheTerrainLogic->getFirstWaypoint(); way; way = way->getNext()) {
 		if (way->getName() == waypoint) {
 			TheTacticalView->moveCameraAlongWaypointPath(way, sec*1000, cameraStutterSec*1000, true, easeIn*1000.0f, easeOut*1000.0f);
+			// Reborn: Restore the Generals pitch transform after each USA03 intro path resets it.
+			if (waypoint.compareNoCase("Start") == 0 || waypoint.compareNoCase("CameraStart2") == 0)
+			{
+				const AsciiString pristineMapName = TheGameState->getPristineMapName();
+				const AsciiString mapLeaf = TheGameState->getMapLeafName(
+					pristineMapName.isEmpty() ? TheGlobalData->m_mapName : pristineMapName);
+				if (mapLeaf.compareNoCase("USA03.map") == 0)
+				{
+					TheTacticalView->setRebornGeneralsScriptedPitch(true);
+				}
+			}
 			break;
 		}
 	}
