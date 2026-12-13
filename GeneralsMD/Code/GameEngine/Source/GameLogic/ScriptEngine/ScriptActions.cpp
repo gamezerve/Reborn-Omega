@@ -1326,19 +1326,21 @@ void ScriptActions::doSetupCamera(const AsciiString& waypoint, Real zoom, Real p
 		return;
 	}
 
+	// Reborn: GLA03 SC4 starts its move in the same frame. Apply the original pivot, direction,
+	// absolute zoom and pitch before MOVE_CAMERA_TO captures the start of the path.
+	if (!mapName.compareNoCase("GLA03.map") &&
+		!waypoint.compareNoCase("INTRO_Camera_SC2_StPt") &&
+		!lookAtWaypoint.compareNoCase("INTRO_CameraPoint_02"))
+	{
+		TheTacticalView->setupScriptedCameraImmediate(&pos, &destination, zoom, pitch, true);
+		return;
+	}
+
 	// CHI04 ending specific fix here
-	Bool rebornSetupCameraFix =
-		(
-			!mapName.compareNoCase("CHI04.map") &&
-			!waypoint.compareNoCase("ENDING_cameraherobehind_pt1") &&
-			!lookAtWaypoint.compareNoCase("ENDING_cameraherobehind_lookat")
-			)
-		||
-		(
-			!mapName.compareNoCase("GLA03.map") &&
-			!waypoint.compareNoCase("INTRO_Camera_SC2_StPt") &&
-			!lookAtWaypoint.compareNoCase("INTRO_CameraPoint_02")
-			);
+	const Bool rebornSetupCameraFix =
+		!mapName.compareNoCase("CHI04.map") &&
+		!waypoint.compareNoCase("ENDING_cameraherobehind_pt1") &&
+		!lookAtWaypoint.compareNoCase("ENDING_cameraherobehind_lookat");
 
 	TheTacticalView->moveCameraTo(&pos, 0, 0, !rebornSetupCameraFix, 0.0f, 0.0f);
 
@@ -1350,38 +1352,9 @@ void ScriptActions::doSetupCamera(const AsciiString& waypoint, Real zoom, Real p
 
 		if (rebornSetupCameraFix)
 		{
-			Coord3D adjustedPos = pos;
+			TheTacticalView->moveCameraTo(&pos, 0, 0, false, 0.0f, 0.0f);
 
-			if (!mapName.compareNoCase("GLA03.map"))
-			{
-				const Real backwardOffset = 30.0f;
-				const Real leftOffset = 20.0f;
-
-				Vector2 dir(destination.x - pos.x, destination.y - pos.y);
-				Real dirLength = dir.Length();
-
-				if (dirLength > 0.1f)
-				{
-					dir /= dirLength;
-
-					// Reborn: Perpendicular direction used as the camera-left vector
-					// for the game's coordinate system.
-					Vector2 left(dir.Y, -dir.X);
-
-					adjustedPos.x =
-						pos.x - dir.X * backwardOffset + left.X * leftOffset;
-
-					adjustedPos.y =
-						pos.y - dir.Y * backwardOffset + left.Y * leftOffset;
-				}
-			}
-
-			TheTacticalView->moveCameraTo(&adjustedPos, 0, 0, false, 0.0f, 0.0f);
-
-			Vector2 dir(
-				destination.x - adjustedPos.x,
-				destination.y - adjustedPos.y);
-
+			Vector2 dir(destination.x - pos.x, destination.y - pos.y);
 			Real dirLength = dir.Length();
 
 			if (dirLength > 0.1f)
@@ -1661,12 +1634,11 @@ void ScriptActions::doModCameraFinalLookToward(const AsciiString& waypoint)
 		mapName.compareNoCase("Maps\\GLA02\\GLA02.map") == 0 &&
 		(waypoint == "INTRO06" || waypoint == "INTRO08");
 
-	// Reborn: Fix for the affected GLA03 intro camera sequences.
+	// Reborn: Keep the SC2 and SC3 cuts immediate. SC4 interpolates toward INTRO_Camera_Final_Rot.
 	const Bool fixGLA03Intro =
 		mapName.compareNoCase("Maps\\GLA03\\GLA03.map") == 0 &&
 		(waypoint == "INTRO_CameraPoint_02" ||
-			waypoint == "INTRO_Camera_SC3_LookAt02" ||
-			waypoint == "INTRO_Camera_Final_Rot");
+			waypoint == "INTRO_Camera_SC3_LookAt02");
 
 	// Reborn: The opening CHI06 cut clears the camera path before its initial look command.
 	const Bool fixCHI06OpeningLook =
