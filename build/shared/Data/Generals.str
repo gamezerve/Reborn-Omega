@@ -320,6 +320,10 @@ TOOLTIP:LayoutTheme
 "Choose the visual layout theme used by supported menus. Default follows the current campaign, while Random selects one theme for each game session."
 END
 
+GUI:USA06
+"Operation: Blue Eagle"
+END
+
 GUI:USA04
 "Operation: Stormbringer"
 END
@@ -24406,6 +24410,10 @@ END
 
 OBJECT:KazakhstanCoast
 "Kazakhstan Coast"
+END
+
+LOCATION:KazakhstanDMZ
+"Kabara City, Kazakhstan DMZ"
 END
 
 OBJECT:KazakhstanDMZ

@@ -1194,11 +1194,14 @@ void ScriptActions::doSetupCamera(const AsciiString& waypoint, Real zoom, Real p
 	Waypoint* lookat = TheTerrainLogic->getWaypointByName(lookAtWaypoint);
 	if (lookat == nullptr) return;
 	Coord3D destination = *lookat->getLocation();
-	// Reborn: A full camera setup starts a new shot with the normal pitch transform.
-	TheTacticalView->setRebornGeneralsScriptedPitch(false);
-
 
 	AsciiString mapName = TheGameState->getMapLeafName(TheGameState->getPristineMapName());
+
+	// Reborn: Only the USA06 satellite setup and its two snapshot zooms share the Generals pitch transform.
+	TheTacticalView->setRebornGeneralsScriptedPitch(
+		mapName.compareNoCase("USA06.map") == 0 &&
+		waypoint.compareNoCase("Satelite Look Down Here") == 0 &&
+		lookAtWaypoint.compareNoCase("Satelite Look Down Look") == 0);
 
 	// Reborn: Establish CHI02/CHI07 opening poses before their 0.01-second movement timers expire.
 	if ((!mapName.compareNoCase("CHI02.map") &&
@@ -1512,6 +1515,14 @@ void ScriptActions::doModCameraLookToward(const AsciiString& waypoint)
 	// Reborn: Apply the second USA01 tank cut's angle before the slide starts in the same logic frame.
 	if (mapName.compareNoCase("USA01.map") == 0 &&
 		waypoint.compareNoCase("Camera Low Tank Shot 2 Look") == 0)
+	{
+		TheTacticalView->cameraLookTowardImmediate(&destination);
+		return;
+	}
+
+	// Reborn: Apply the USA06 market cut's direction before the limo pan starts, since the instant move has no path.
+	if (mapName.compareNoCase("USA06.map") == 0 &&
+		waypoint.compareNoCase("InitialCameraPositionLook") == 0)
 	{
 		TheTacticalView->cameraLookTowardImmediate(&destination);
 		return;

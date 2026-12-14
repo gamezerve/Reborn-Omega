@@ -211,7 +211,8 @@ $MapFolders = @(
     "USA01",
     "USA02",
     "USA03",
-    "USA04"
+    "USA04",
+    "USA05"
 )
 
 foreach ($MapFolder in $MapFolders)
