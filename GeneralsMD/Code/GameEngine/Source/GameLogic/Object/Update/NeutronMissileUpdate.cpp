@@ -38,6 +38,7 @@
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/TerrainLogic.h"
 #include "GameLogic/Object.h"
+#include "GameLogic/ProjectileLaunchDebug.h"
 #include "GameLogic/PartitionManager.h"
 #include "GameLogic/Module/NeutronMissileUpdate.h"
 #include "GameLogic/Module/AIUpdate.h"
@@ -215,7 +216,9 @@ void NeutronMissileUpdate::doLaunch()
 		if (!launcher->getDrawable() ||
 			!launcher->getDrawable()->getProjectileLaunchOffset(m_attach_wslot, m_attach_specificBarrelToUse, &attachTransform, TURRET_INVALID, nullptr))
 		{
-			DEBUG_CRASH(("ProjectileLaunchPos %d %d not found!",m_attach_wslot, m_attach_specificBarrelToUse));
+			// Reborn: Include the launcher context only when this assertion fires.
+			DEBUG_CRASH(("ProjectileLaunchPos %d %d not found! %s", m_attach_wslot, m_attach_specificBarrelToUse,
+				describeProjectileLauncher(launcher).str()));
 			attachTransform.Make_Identity();
 		}
 

@@ -68,6 +68,7 @@
 #include "GameLogic/Module/SpecialPowerCompletionDie.h"
 #include "GameLogic/Module/AssaultTransportAIUpdate.h"
 #include "GameLogic/Object.h"
+#include "GameLogic/ProjectileLaunchDebug.h"
 #include "GameLogic/ObjectCreationList.h"
 #include "GameLogic/PartitionManager.h"
 #include "GameLogic/Weapon.h"
@@ -3127,7 +3128,9 @@ void Weapon::processRequestAssistance( const Object *requestingObject, Object *v
 	if (!draw || !draw->getProjectileLaunchOffset(wslot, specificBarrelToUse, &attachTransform, tur, &turretRotPos, &turretPitchPos))
 	{
 		//CRCDEBUG_LOG(("ProjectileLaunchPos %d %d not found!",wslot, specificBarrelToUse));
-		DEBUG_CRASH(("ProjectileLaunchPos %d %d not found!",wslot, specificBarrelToUse));
+		// Reborn: Include the launcher context only when this assertion fires.
+		DEBUG_CRASH(("ProjectileLaunchPos %d %d not found! %s", wslot, specificBarrelToUse,
+			describeProjectileLauncher(launcher).str()));
 		attachTransform.Make_Identity();
 		turretRotPos.zero();
 		turretPitchPos.zero();
