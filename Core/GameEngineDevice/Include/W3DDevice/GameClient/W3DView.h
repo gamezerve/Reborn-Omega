@@ -37,6 +37,7 @@
 // SYSTEM INCLUDES ////////////////////////////////////////////////////////////////////////////////
 
 // USER INCLUDES //////////////////////////////////////////////////////////////////////////////////
+#include "Common/FrameRateLimit.h" // Reborn: Local clock for CAMERA_MOD_FREEZE_TIME.
 #include "Common/MapObject.h"
 #include "Common/STLTypedefs.h"
 #include "GameClient/ParabolicEase.h"
@@ -190,7 +191,7 @@ public:
  	virtual void rotateCamera(Real rotations, Int frames, Real easeIn, Real easeOut) override;					///< Rotate camera about current viewpoint.
 	virtual void rotateCameraTowardObject(ObjectID id, Int milliseconds, Int holdMilliseconds, Real easeIn, Real easeOut) override;	///< Rotate camera to face an object, and hold on it
 	virtual void rotateCameraTowardPosition(const Coord3D *pLoc, Int milliseconds, Real easeIn, Real easeOut, Bool reverseRotation) override;	///< Rotate camera to face a location.
-	virtual void cameraModFreezeTime() override { m_freezeTimeForCameraMovement = true;}					///< Freezes time during the next camera movement.
+	virtual void cameraModFreezeTime() override;					///< Freezes time during the next camera movement.
 	virtual void cameraModFreezeAngle() override;												///< Freezes time during the next camera movement.
 	virtual Bool isTimeFrozen() override { return m_freezeTimeForCameraMovement;}					///< Freezes time during the next camera movement.
 	virtual void cameraModFinalZoom(Real finalZoom, Real easeIn, Real easeOut) override;	///< Final zoom for current camera movement.
@@ -302,6 +303,9 @@ private:
 	Real		m_FXPitch;															///< Camera effects pitch.  0 = flat, infinite = look down, 1 = normal.
 
 	Bool		m_freezeTimeForCameraMovement;
+	// Reborn: The frozen render loop runs outside the normal frame pacer.
+	FrameRateLimit m_frozenCameraClock;
+	double m_frozenCameraAlpha = 1.0;
 	Int			m_timeMultiplier;												///< Time speedup multiplier.
 
 	// TheSuperHackers @performance Cache only the latest screen-to-terrain result.
@@ -364,6 +368,7 @@ private:
 	void updateShellMapCameraHeightPreview();
 	void updateRebornNetworkObserverCamera();  ///< Reborn: Apply the personal camera on the local observer transition.
 	void updateScriptedCameraInterpolationState();
+	void updateFrozenCamera(); ///< Reborn: Sample the frozen shot using wall time.
 
 	void pitchCameraOneFrame();							///< Do one frame of a pitch camera movement.
 	void getAxisAlignedViewRegion(Region3D &axisAlignedRegion);	///< Find 3D Region enclosing all possible drawables.

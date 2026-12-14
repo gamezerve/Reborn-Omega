@@ -804,13 +804,14 @@ void W3DView::updateCameraTransform()
 		: 0;
 	const Int logicFps = TheFramePacer->getActualLogicTimeScaleFps(logicTimeQueryFlags);
 
+	// Reborn: A camera-only freeze has no advancing logic clock. Blend its own two samples.
+	const Bool frozenSample = m_freezeTimeForCameraMovement && m_frozenCameraAlpha < 1.0;
 	if (!m_isUserControlled &&
 		m_scriptedCameraInterpolationInitialized &&
-		logicFps > 0 &&
-		TheFramePacer->getActualFramesPerSecondLimit() > logicFps)
+		(frozenSample || (logicFps > 0 && TheFramePacer->getActualFramesPerSecondLimit() > logicFps)))
 	{
-
-		const Real alpha = TheGameEngine->getLogicInterpolationAlpha(logicTimeQueryFlags);
+		const Real alpha = frozenSample ? static_cast<Real>(m_frozenCameraAlpha)
+			: TheGameEngine->getLogicInterpolationAlpha(logicTimeQueryFlags);
 
 		sourcePos.X =
 			m_previousScriptedCameraSource.X +
@@ -1490,6 +1491,38 @@ static void renderAIDebug()
 {
 }
 
+//-------------------------------------------------------------------------------------------------
+/** Reborn: Start a local clock for a camera move that freezes the game world. */
+//-------------------------------------------------------------------------------------------------
+void W3DView::cameraModFreezeTime()
+{
+	m_freezeTimeForCameraMovement = true;
+	m_frozenCameraClock.reset();
+	m_frozenCameraAlpha = 1.0;
+	m_scriptedCameraInterpolationInitialized = false;
+}
+
+//-------------------------------------------------------------------------------------------------
+/** Reborn: Advance frozen camera samples at the original logic rate and render between them. */
+//-------------------------------------------------------------------------------------------------
+void W3DView::updateFrozenCamera()
+{
+	// Reborn: Measure the actual interval, including rendering and any wait for the selected FPS cap.
+	const Real seconds = m_frozenCameraClock.wait(TheFramePacer->getActualFramesPerSecondLimit());
+	if (!m_scriptedCameraInterpolationInitialized)
+		updateScriptedCameraInterpolationState();
+
+	// Reborn: Keep one sample ahead of wall time. Slow frames may cross several sample boundaries.
+	m_frozenCameraAlpha += seconds * static_cast<double>(LOGICFRAMES_PER_SECOND);
+	while (m_frozenCameraAlpha > 1.0 &&
+		hasScriptedState(Scripted_Rotate | Scripted_Pitch | Scripted_Zoom | Scripted_MoveOnWaypointPath))
+	{
+		updateCameraMovements();
+		updateScriptedCameraInterpolationState();
+		m_frozenCameraAlpha -= 1.0;
+	}
+}
+
 // ------------------------------------------------------------------------------------------------
 // ------------------------------------------------------------------------------------------------
 Bool W3DView::updateCameraMovements()
@@ -1804,7 +1837,14 @@ void W3DView::update()
 
 	if (!(TheScriptEngine->isTimeFrozenDebug()/* || TheScriptEngine->isTimeFrozenScript()*/) && !TheGameLogic->isGamePaused()) {
 		// If we aren't frozen for debug, allow the camera to follow scripted movements.
-		if (TheGameLogic->hasScheduledUpdate() && updateCameraMovements()) {
+		// Reborn: Only CAMERA_MOD_FREEZE_TIME repeats view updates within a single logic step.
+		if (m_freezeTimeForCameraMovement && TheFramePacer->isTimeFrozen() && !TheScriptEngine->isTimeFrozenScript())
+		{
+			updateFrozenCamera();
+			didScriptedMovement = true;
+			m_recalcCamera = true;
+		}
+		else if (TheGameLogic->hasScheduledUpdate() && updateCameraMovements()) {
 			updateScriptedCameraInterpolationState();
 			didScriptedMovement = true;
 			m_recalcCamera = true;
@@ -1813,12 +1853,19 @@ void W3DView::update()
 			didScriptedMovement = true;
 		}
 
-		if (!isDoingScriptedCamera() && getCameraLock() == INVALID_ID)
+		// Reborn: Keep the last pair of poses until all movements and the final blend have finished.
+		if (m_freezeTimeForCameraMovement && isCameraMovementFinished())
+			m_freezeTimeForCameraMovement = false;
+
+		if (!m_freezeTimeForCameraMovement && !isDoingScriptedCamera() && getCameraLock() == INVALID_ID)
 		{
 			m_scriptedCameraInterpolationInitialized = false;
 		}
 	}
 	else {
+		// Reborn: Do not count time spent paused as part of the frozen shot.
+		if (m_freezeTimeForCameraMovement)
+			m_frozenCameraClock.reset();
 		if (isDoingScriptedCamera()) {
 			didScriptedMovement = true; // don't mess up the scripted movement
 		}
@@ -3654,6 +3701,10 @@ void W3DView::resetCamera(const Coord3D *location, Int milliseconds, Real easeIn
 // ------------------------------------------------------------------------------------------------
 Bool W3DView::isCameraMovementFinished()
 {
+	// Reborn: The last pose may have been sampled ahead of the actual end of the shot.
+	if (m_freezeTimeForCameraMovement && m_frozenCameraAlpha < 1.0)
+		return false;
+
 	if (m_viewFilter == FT_VIEW_MOTION_BLUR_FILTER) {
 		// Several of the motion blur effects are similar to camera movements.
 		if (m_viewFilterMode == FM_VIEW_MB_IN_AND_OUT_ALPHA ||
@@ -3829,7 +3880,6 @@ void W3DView::rotateCameraOneFrame()
 	if (TheGlobalData->m_disableCameraMovement) {
 		if (m_rcInfo.curFrame >= m_rcInfo.numFrames + m_rcInfo.numHoldFrames) {
 			removeScriptedState(Scripted_Rotate);
-			m_freezeTimeForCameraMovement = false;
 		}
 		return;
 	}
@@ -3901,7 +3951,6 @@ void W3DView::rotateCameraOneFrame()
 
 	if (m_rcInfo.curFrame >= m_rcInfo.numFrames + m_rcInfo.numHoldFrames) {
 		removeScriptedState(Scripted_Rotate);
-		m_freezeTimeForCameraMovement = false;
 		if (! m_rcInfo.trackObject)
 		{
 			View::setAngle(m_rcInfo.angle.endAngle);
@@ -4126,6 +4175,8 @@ Bool W3DView::isDoingScriptedCamera()
 // ------------------------------------------------------------------------------------------------
 void W3DView::stopDoingScriptedCamera()
 {
+	// Reborn: A cancelled shot must not leave a pending frozen sample for the next move.
+	m_freezeTimeForCameraMovement = false;
 	m_scriptedState = 0;
 }
 
@@ -4156,7 +4207,6 @@ void W3DView::moveAlongWaypointPath(Real milliseconds)
 	if (TheGlobalData->m_disableCameraMovement) {
 		if (m_mcwpInfo.elapsedTimeMilliseconds>m_mcwpInfo.totalTimeMilliseconds) {
 			removeScriptedState(Scripted_MoveOnWaypointPath);
-			m_freezeTimeForCameraMovement = false;
 		}
 		return;
 	}
@@ -4164,7 +4214,6 @@ void W3DView::moveAlongWaypointPath(Real milliseconds)
 		removeScriptedState(Scripted_MoveOnWaypointPath);
 		m_CameraArrivedAtWaypointOnPathFlag = false;
 
-		m_freezeTimeForCameraMovement = false;
 		View::setAngle(m_mcwpInfo.cameraAngle[m_mcwpInfo.numWaypoints]);
 
 		Coord3D pos = m_mcwpInfo.waypoints[m_mcwpInfo.numWaypoints];
