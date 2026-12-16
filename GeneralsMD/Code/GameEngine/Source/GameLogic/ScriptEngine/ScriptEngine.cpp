@@ -7589,13 +7589,82 @@ Bool ScriptEngine::evaluateConditions( Script *pScript, Team *thisTeam, Player *
 
 
 //-------------------------------------------------------------------------------------------------
+/** Reborn: Apply a complete USA06 dam cut before a same-frame pan can inherit the preceding shot. */
+//-------------------------------------------------------------------------------------------------
+static ScriptAction* applyUSA06DamCameraCut(ScriptAction* move)
+{
+	if (move->getParameter(1)->getReal() != 0.0f || !TheGameState || !TheTacticalView)
+		return nullptr;
+
+	const AsciiString& name = move->getParameter(0)->getString();
+	if (name.compareNoCase("Camera Over Buggy Dam Killer") != 0 &&
+		name.compareNoCase("Dam Establish Shot Here") != 0 &&
+		name.compareNoCase("Dam Low Shot Here") != 0 &&
+		name.compareNoCase("Camera Up Wave") != 0 &&
+		name.compareNoCase("Camera Follow Crashing Wave Start") != 0 &&
+		name.compareNoCase("Camera Follow Crashing Wave from Side Start") != 0)
+		return nullptr;
+
+	const AsciiString pristine = TheGameState->getPristineMapName();
+	if (TheGameState->getMapLeafName(pristine.isEmpty() ? TheGlobalData->m_mapName : pristine).compareNoCase("USA06.map") != 0)
+		return nullptr;
+
+	ScriptAction* look = move->getNext();
+	if (!look || look->getActionType() != ScriptAction::CAMERA_MOD_LOOK_TOWARD)
+		return nullptr;
+
+	// Reborn: Leave the terrain resize or wave timer in the normal action loop.
+	ScriptAction* first = look->getNext();
+	if (first && (first->getActionType() == ScriptAction::OVERSIZE_TERRAIN ||
+		first->getActionType() == ScriptAction::SET_MILLISECOND_TIMER))
+		first = first->getNext();
+	ScriptAction* last = first ? first->getNext() : nullptr;
+	if (!last)
+		return nullptr;
+
+	// Reborn: The low shot sets zoom before pitch. Only combine instantaneous pairs.
+	ScriptAction* zoom = first->getActionType() == ScriptAction::ZOOM_CAMERA ? first : last;
+	ScriptAction* pitch = zoom == first ? last : first;
+	if (zoom->getActionType() != ScriptAction::ZOOM_CAMERA || pitch->getActionType() != ScriptAction::PITCH_CAMERA ||
+		zoom->getParameter(1)->getReal() != 0.0f || pitch->getParameter(1)->getReal() != 0.0f)
+		return nullptr;
+
+	Waypoint* start = TheTerrainLogic->getWaypointByName(name);
+	Waypoint* target = TheTerrainLogic->getWaypointByName(look->getParameter(0)->getString());
+	if (!start || !target)
+		return nullptr;
+
+	TheTacticalView->setRebornGeneralsScriptedPitch(false);
+	TheTacticalView->setupScriptedCameraImmediate(start->getLocation(), target->getLocation(),
+		zoom->getParameter(0)->getReal(), pitch->getParameter(0)->getReal(), true);
+	return last;
+}
+
+//-------------------------------------------------------------------------------------------------
 /** Execute a linked list of actions */
 //-------------------------------------------------------------------------------------------------
 void ScriptEngine::executeActions( ScriptAction *pActionHead )
 {
 	ScriptAction *pCurAction;
 	UnicodeString uStr1;
+	// Reborn: Consume only the matched camera actions within this list, including both buggy branches.
+	ScriptAction* lastCutAction = nullptr;
 	for (pCurAction = pActionHead; pCurAction; pCurAction = pCurAction->getNext()) {
+		if (lastCutAction)
+		{
+			if (pCurAction == lastCutAction)
+				lastCutAction = nullptr;
+			if (pCurAction->getActionType() == ScriptAction::CAMERA_MOD_LOOK_TOWARD ||
+				pCurAction->getActionType() == ScriptAction::ZOOM_CAMERA ||
+				pCurAction->getActionType() == ScriptAction::PITCH_CAMERA)
+				continue;
+		}
+		else if (TheScriptActions && pCurAction->getActionType() == ScriptAction::MOVE_CAMERA_TO)
+		{
+			lastCutAction = applyUSA06DamCameraCut(pCurAction);
+			if (lastCutAction)
+				continue;
+		}
 		switch (pCurAction->getActionType()) {
 			default: if (TheScriptActions) TheScriptActions->executeAction(pCurAction); break;
 			case ScriptAction::SET_COUNTER: setCounter(pCurAction);	break;
