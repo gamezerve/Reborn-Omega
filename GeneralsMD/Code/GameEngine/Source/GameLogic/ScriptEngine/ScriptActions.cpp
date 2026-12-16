@@ -907,6 +907,35 @@ void ScriptActions::doMoveCameraTo(const AsciiString& waypoint, Real sec, Real c
 			useUSA02PilotGeneralsPitch
 		);
 
+	// Reborn: The USA07 return script repeats the cut ten ticks into the blur. Leave the
+	// queued jump in charge and reset here only if the in/out filter is unavailable.
+	if (sec == 0.0f && mapLeaf.compareNoCase("USA07.map") == 0 &&
+		waypoint.compareNoCase("InitialCameraPosition") == 0)
+	{
+		const FilterModes mode = TheTacticalView->getViewFilterMode();
+		if (TheTacticalView->getViewFilterType() != FT_VIEW_MOTION_BLUR_FILTER ||
+			(mode != FM_VIEW_MB_IN_AND_OUT_ALPHA && mode != FM_VIEW_MB_IN_AND_OUT_SATURATE))
+		{
+			doResetCamera(waypoint, 0.0f, 0.0f, 0.0f);
+		}
+		return;
+	}
+
+	// Reborn: Keep the USA07 opening paths active so each instant cut applies its scripted camera modifiers.
+	const Bool preserveUSA07OpeningCameraMovement =
+		mapLeaf.compareNoCase("USA07.map") == 0 &&
+		(
+			waypoint.compareNoCase("INTRO_Camera_Sc.1_Start") == 0 ||
+			waypoint.compareNoCase("INTRO_2)camera_pt1") == 0 ||
+			waypoint.compareNoCase("INTRO_2)camera_pt2") == 0 ||
+			waypoint.compareNoCase("INTRO_3)camera_startpt3") == 0
+		);
+
+	// Reborn: Use the Generals pitch transform during the USA07 Particle Cannon pan.
+	const Bool useUSA07GeneralsPitch =
+		mapLeaf.compareNoCase("USA07.map") == 0 &&
+		waypoint.compareNoCase("INTRO_3)camera_startpt3b") == 0;
+
 	const Bool preserveGLA08CameraMovement =
 		mapName.compareNoCase("Maps\\GLA08\\GLA08.map") == 0 &&
 		(
@@ -929,7 +958,7 @@ void ScriptActions::doMoveCameraTo(const AsciiString& waypoint, Real sec, Real c
 			Coord3D destination = *way->getLocation();
 			// Reborn: Every new camera move starts with its own pitch transform.
 			TheTacticalView->setRebornGeneralsScriptedPitch(
-				useGLA06GeneralsPitch || useUSA01GeneralsPitch || useUSA02PilotGeneralsPitch);
+				useGLA06GeneralsPitch || useUSA01GeneralsPitch || useUSA02PilotGeneralsPitch || useUSA07GeneralsPitch);
 
 			if (mapName.compareNoCase("Maps\\GLA06\\GLA06.map") == 0 &&
 				waypoint.compareNoCase("INTRO_Camera_SC3_03") == 0)
@@ -1076,6 +1105,7 @@ void ScriptActions::doMoveCameraTo(const AsciiString& waypoint, Real sec, Real c
 				!useGLA06GeneralsPitch &&
 				!preserveUSA01FirstTankShotCameraMovement &&
 				!preserveUSA02OpeningCameraMovement &&
+				!preserveUSA07OpeningCameraMovement &&
 				!preserveGLA08CameraMovement)
 			{
 				TheTacticalView->setUserControlled(false);
@@ -3939,6 +3969,16 @@ void ScriptActions::doCameraMotionBlurJump(const AsciiString& waypointName, Bool
 				? (m_rebornSavedMaxCameraHeight > 0.0f ? m_rebornSavedMaxCameraHeight : TheTacticalView->getMaxHeightAboveGround())
 				: ViewDefaultMaxHeightAboveTerrain;
 			TheTacticalView->setBlurDestinationHeight(destinationHeight);
+
+			// Reborn: Queue the USA07 base angle and pitch for the hidden cut before zoom-out.
+			if (waypointName.compareNoCase("InitialCameraPosition") == 0)
+			{
+				const AsciiString pristineMapName = TheGameState->getPristineMapName();
+				const AsciiString mapLeaf = TheGameState->getMapLeafName(
+					pristineMapName.isEmpty() ? TheGlobalData->m_mapName : pristineMapName);
+				if (mapLeaf.compareNoCase("USA07.map") == 0)
+					TheTacticalView->resetCamera(&pos, 0);
+			}
 			m_rebornBlurReturnPending = returnToPlayer;
 		}
 	}
