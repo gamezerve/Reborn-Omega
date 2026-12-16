@@ -2815,6 +2815,23 @@ static Bool isUSA01RaptorApproachFixTarget(const Object* source, const Object* v
 }
 
 //----------------------------------------------------------------------------------------------------------
+/** Reborn: Match only the two USA06 intro Humvees approaching the fleeing Rocket Buggy. */
+//----------------------------------------------------------------------------------------------------------
+static Bool isUSA06HumveeApproachFixTarget(const Object* source, const Object* victim)
+{
+	if (victim->getName() != "GLA Civ Killer 3" ||
+		(source->getName() != "DTA1" && source->getName() != "DTA2") ||
+		source->getTemplate()->getName() != "CINE_AmericaVehicleHumvee" ||
+		victim->getTemplate()->getName() != "CINE_GLAVehicleRocketBuggy" ||
+		!TheGameState || !TheGlobalData)
+		return false;
+
+	const AsciiString pristineMap = TheGameState->getPristineMapName();
+	return TheGameState->getMapLeafName(pristineMap.isEmpty() ? TheGlobalData->m_mapName : pristineMap)
+		.compareNoCase("USA06.map") == 0;
+}
+
+//----------------------------------------------------------------------------------------------------------
 StateReturnType AIAttackApproachTargetState::updateInternal()
 {
 	AIUpdateInterface* ai = getMachineOwner()->getAI();
@@ -2884,9 +2901,10 @@ StateReturnType AIAttackApproachTargetState::updateInternal()
 			m_goalPosition = *victim->getPosition();
 			m_goalPosition.z = TheTerrainLogic->getGroundHeight(m_goalPosition.x, m_goalPosition.y);
 		}
-		// Reborn: Restore the original attack-path refresh for these moving Scorpions.
+		// Reborn: Restore the original path refresh for the USA01 strike and USA06 Humvee ambush.
 		else if (ai->getLastCommandSource() == CMD_FROM_SCRIPT &&
-			isUSA01RaptorApproachFixTarget(source, victim, weapon) && !computePath())
+			(isUSA01RaptorApproachFixTarget(source, victim, weapon) ||
+			 isUSA06HumveeApproachFixTarget(source, victim)) && !computePath())
 		{
 			return STATE_SUCCESS;
 		}
