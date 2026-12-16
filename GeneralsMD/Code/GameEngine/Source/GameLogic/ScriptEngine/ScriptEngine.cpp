@@ -7637,6 +7637,14 @@ static ScriptAction* applyUSA06DamCameraCut(ScriptAction* move)
 	TheTacticalView->setRebornGeneralsScriptedPitch(false);
 	TheTacticalView->setupScriptedCameraImmediate(start->getLocation(), target->getLocation(),
 		zoom->getParameter(0)->getReal(), pitch->getParameter(0)->getReal(), true);
+
+	// Reborn: Start the USA06 Buggy pan at the cut's terrain elevation, as in the Generals waypoint path.
+	if (name.compareNoCase("Camera Over Buggy Dam Killer") == 0)
+	{
+		Coord3D pivot = TheTacticalView->getPosition();
+		pivot.z = TheTerrainLogic->getGroundHeight(pivot.x, pivot.y);
+		TheTacticalView->setPosition(pivot);
+	}
 	return last;
 }
 
