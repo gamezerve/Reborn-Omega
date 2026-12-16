@@ -167,6 +167,7 @@ private:
 	Real											m_braking;							///< max braking (deceleration)
 	Real											m_minTurnSpeed;					///< we must be going >= this speed in order to turn
 	Real											m_preferredHeight;			///< our preferred height (if flying)
+	Real m_factoryExitHeight; // Reborn: Optional low hover height while leaving the production door.
 	Real											m_preferredHeightDamping;		///< how aggressively to adjust to preferred height: 1.0 = very much so, 0.1 = gradually, etc
 	Real											m_circlingRadius;				///< for flying things, the radius at which they circle their "maintain" destination. (pos = cw, neg = ccw, 0 = smallest possible)
 	Real											m_speedLimitZ;					///< try to avoid going up or down at more than this speed, if possible
@@ -255,6 +256,17 @@ public:
 	Real getBraking() const;  ///< get braking given condition
 
 	Real getPreferredHeight() const { return m_preferredHeight;} ///< Just return preferredheight, no damage consideration
+	//-------------------------------------------------------------------------------------------------
+	/** Reborn: Arm low flight only for a new unit leaving its factory. */
+	//-------------------------------------------------------------------------------------------------
+	Bool beginLowFactoryExit()
+	{
+		if (m_template->m_factoryExitHeight <= 0.0f || m_template->m_behaviorZ != Z_SMOOTH_RELATIVE_TO_HIGHEST_LAYER)
+			return false;
+		setFlag(LOW_FACTORY_EXIT, true);
+		return true;
+	}
+
 	void restorePreferredHeightFromTemplate() { m_preferredHeight = m_template->m_preferredHeight; };
 	Real getPreferredHeightDamping() const { return m_preferredHeightDamping;}
 	LocomotorAppearance getAppearance() const { return m_template->m_appearance; }
@@ -439,7 +451,8 @@ private:
 		DOING_THREE_POINT_TURN,	// If we are doing a 3 pt turn.
 		CLIMBING,								// If we are in the process of climbing.
 		IS_CLOSE_ENOUGH_DIST_3D,
-		OFFSET_INCREASING
+		OFFSET_INCREASING,
+		LOW_FACTORY_EXIT // Reborn: Append to preserve existing saved locomotor flags.
 	};
 
 	Bool getFlag(LocoFlag f) const { return (m_flags & (1 << f)) != 0; }

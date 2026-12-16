@@ -35,6 +35,7 @@
 #include "Common/Xfer.h"
 #include "GameLogic/AI.h"
 #include "GameLogic/AIPathfind.h"
+#include "GameLogic/Locomotor.h" // Reborn: Optional low flight through the Command Center door.
 #include "GameLogic/Module/AIUpdate.h"
 #include "GameLogic/Module/DefaultProductionExitUpdate.h"
 #include "GameLogic/Object.h"
@@ -150,11 +151,23 @@ void DefaultProductionExitUpdate::exitObjectViaDoor( Object *newObj, ExitDoorTyp
 		// tell the AI about it
 		TheAI->pathfinder()->addObjectToPathfindMap( newObj );
 		Coord3D tmp;
-		getNaturalRallyPoint(tmp);
+		AIUpdateInterface *ai = newObj->getAIUpdateInterface();
+		Locomotor *loco = ai ? ai->getCurLocomotor() : nullptr;
+		// Reborn: Fly straight through the door and leave room to climb while moving forward.
+		if (creationObject->isKindOf(KINDOF_COMMANDCENTER) && loco && loco->beginLowFactoryExit())
+		{
+			getNaturalRallyPoint(tmp, false);
+			const Coord3D* forward = creationObject->getUnitDirectionVector2D();
+			const Real clearance = newObj->getGeometryInfo().getBoundingCircleRadius() + PATHFIND_CELL_SIZE_F;
+			tmp.x += forward->x * clearance;
+			tmp.y += forward->y * clearance;
+		}
+		else
+			getNaturalRallyPoint(tmp);
+
 		std::vector<Coord3D> exitPath;
 		exitPath.push_back(tmp);
 
-		AIUpdateInterface  *ai = newObj->getAIUpdateInterface();
 		if (m_rallyPointExists)
 		{
 			tmp = m_rallyPoint;

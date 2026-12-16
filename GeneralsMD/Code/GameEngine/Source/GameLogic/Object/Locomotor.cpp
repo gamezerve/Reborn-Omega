@@ -298,6 +298,7 @@ LocomotorTemplate::LocomotorTemplate()
 	m_appearance = LOCO_OTHER;
 	m_movePriority = LOCO_MOVES_MIDDLE;
 	m_preferredHeight = 0;
+	m_factoryExitHeight = 0.0f; // Reborn: Existing locomotors retain normal flight on production.
 	m_preferredHeightDamping = 1.0f;
 	m_circlingRadius = 0;
 
@@ -473,6 +474,7 @@ const FieldParse* LocomotorTemplate::getFieldParse() const
 		// Reborn: Opt in per locomotor for continuously moving hover effects; no movement calculations change.
 		{ "AllowNonZeroHoverMinSpeed", INI::parseBool, nullptr, offsetof(LocomotorTemplate, m_allowNonZeroHoverMinSpeed) },
 		{ "MinTurnSpeed", INI::parseVelocityReal, nullptr, offsetof(LocomotorTemplate, m_minTurnSpeed) },
+		{ "FactoryExitHeight", INI::parseReal, nullptr, offsetof(LocomotorTemplate, m_factoryExitHeight) }, // Reborn: Low flight through a factory door.
 		{ "PreferredHeight", INI::parseReal, nullptr, offsetof(LocomotorTemplate, m_preferredHeight) },
 		{ "PreferredHeightDamping", INI::parseReal, nullptr, offsetof(LocomotorTemplate, m_preferredHeightDamping) },
 		{ "CirclingRadius", INI::parseReal, nullptr, offsetof(LocomotorTemplate, m_circlingRadius) },
@@ -2373,6 +2375,42 @@ Bool Locomotor::handleBehaviorZ(Object* obj, PhysicsBehavior *physics, const Coo
 					surfaceHt = TheTerrainLogic->getLayerHeight( pos.x, pos.y, layerAtDest, &normal, clip );
 
 					Real preferredHeight = m_preferredHeight + surfaceHt;
+					// Reborn: Start climbing after the first quarter of the door run. Keep the footprint fallback for interrupted exits.
+					if (getFlag(LOW_FACTORY_EXIT))
+					{
+						const Object* factory = TheGameLogic->findObjectByID(obj->getProducerID());
+						Bool underRoof = false;
+						if (factory && !factory->isEffectivelyDead())
+						{
+							const Coord3D* forward = factory->getUnitDirectionVector2D();
+							const Real dx = pos.x - factory->getPosition()->x;
+							const Real dy = pos.y - factory->getPosition()->y;
+							const Real radius = obj->getGeometryInfo().getBoundingCircleRadius();
+							underRoof = WWMath::Fabs(dx * forward->x + dy * forward->y) < factory->getGeometryInfo().getMajorRadius() + radius &&
+								WWMath::Fabs(dy * forward->x - dx * forward->y) < factory->getGeometryInfo().getMinorRadius() + radius;
+
+							// Reborn: Project onto the original exit segment so building rotation and terrain height do not affect takeoff.
+							const AIUpdateInterface* ai = obj->getAIUpdateInterface();
+							if (underRoof && ai && ai->getCurrentStateID() == AI_FOLLOW_EXITPRODUCTION_PATH)
+							{
+								const ExitInterface* exit = factory->getObjectExitInterface();
+								const Coord3D* end = ai->getGoalPosition();
+								Coord3D start;
+								if (exit && end && exit->getExitPosition(start))
+								{
+									const Real vx = end->x - start.x;
+									const Real vy = end->y - start.y;
+									const Real lengthSquared = vx * vx + vy * vy;
+									if (lengthSquared > 0.0f)
+										underRoof = (pos.x - start.x) * vx + (pos.y - start.y) * vy < 0.25f * lengthSquared;
+								}
+							}
+						}
+						if (underRoof)
+							preferredHeight = surfaceHt + m_template->m_factoryExitHeight;
+						else
+							setFlag(LOW_FACTORY_EXIT, false);
+					}
 					if (getFlag(PRECISE_Z_POS))
 						preferredHeight = goalPos.z;
 
