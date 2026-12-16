@@ -1209,6 +1209,14 @@ void GeometryInfo::calcBoundingStuff()
 		}
 		}
 
+		// Reborn: A single unshifted shape already uses the retail radii about its own center.
+		if (m_shapes.size() == 1 && shape.m_offset.x == 0.0f && shape.m_offset.y == 0.0f && shape.m_offset.z == 0.0f)
+		{
+			m_boundingCircleRadius = shapeCircleRadius;
+			m_boundingSphereRadius = shapeSphereRadius;
+			return;
+		}
+
 		Real offsetXY =
 			WWMath::Sqrt(
 				sqr(shape.m_offset.x) +
