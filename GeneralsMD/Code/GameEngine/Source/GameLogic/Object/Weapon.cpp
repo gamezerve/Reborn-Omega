@@ -2349,18 +2349,23 @@ Bool Weapon::isWithinAttackRange(const Object *source, const Object *target) con
 		// before it fires its weapon.  jba.
 		if( isContactWeapon() && target->isKindOf(KINDOF_STRUCTURE))
 		{
-			//We're close enough to fire off ranged weapons -- but in the case of contact weapons
-			//we want to do a more detailed check to see if we're actually colliding with the target.
-			ObjectIterator *iter = ThePartitionManager->iteratePotentialCollisions( source->getPosition(), source->getGeometryInfo(), 0.0f );
-			MemoryPoolObjectHolder hold( iter );
-			for( Object *them = iter->first(); them; them = iter->next() )
-			{
-				if( target == them )
-				{
-					return true;
-				}
-			}
-			return false;
+			// Reborn: Experimental. Test the known target directly to avoid a nested partition query.
+			// If this causes contact detection issues, restore the original iteratePotentialCollisions loop.
+			// //We're close enough to fire off ranged weapons -- but in the case of contact weapons
+			// //we want to do a more detailed check to see if we're actually colliding with the target.
+			// ObjectIterator *iter = ThePartitionManager->iteratePotentialCollisions( source->getPosition(), source->getGeometryInfo(), 0.0f );
+			// MemoryPoolObjectHolder hold( iter );
+			// for( Object *them = iter->first(); them; them = iter->next() )
+			// {
+			// 	if( target == them )
+			// 	{
+			// 		return true;
+			// 	}
+			// }
+			// return false;
+
+			PartitionFilterWouldCollide contact(*source->getPosition(), source->getGeometryInfo(), 0.0f, true);
+			return contact.allow(const_cast<Object*>(target));
 		}
 		return true;
 	}
