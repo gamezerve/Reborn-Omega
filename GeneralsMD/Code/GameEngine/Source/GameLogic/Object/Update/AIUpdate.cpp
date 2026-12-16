@@ -2732,6 +2732,39 @@ Bool AIUpdateInterface::isValidLocomotorPosition(const Coord3D* pos) const
 }
 
 //-------------------------------------------------------------------------------------------------
+/** Reborn: Keep the two USA06 intro Crusaders facing their final stop instead of a short grid dogleg. */
+//-------------------------------------------------------------------------------------------------
+static void adjustUSA06CrusaderApproach(const Object *obj, Path *path, ClosestPointOnPathInfo &info)
+{
+	if (info.distAlongPath > 55.0f || info.layer != LAYER_GROUND || !path->getLastNode() ||
+		path->getLastNode()->getLayer() != LAYER_GROUND || !obj->getTeam() ||
+		obj->getTemplate()->getName() != "CINE_AmericaTankCrusader")
+		return;
+
+	// Reborn: Match the two known stops, including their original waypoint and snapped cell center.
+	const AsciiString &team = obj->getTeam()->getName();
+	const Coord3D &end = *path->getLastNode()->getPosition();
+	const Bool trap = team == "Crusader Trap Team 2" && sqr(end.x - 1535.0f) + sqr(end.y - 275.0f) <= 25.0f;
+	const Bool ambush = team == "Ambush Crusader 8" && sqr(end.x - 1055.0f) + sqr(end.y - 535.0f) <= 25.0f;
+	if ((!trap && !ambush) || !TheGameState || !TheGlobalData || !TheGameLogic->isInSinglePlayerGame())
+		return;
+
+	const AsciiString pristineMap = TheGameState->getPristineMapName();
+	if (TheGameState->getMapLeafName(pristineMap.isEmpty() ? TheGlobalData->m_mapName : pristineMap)
+		.compareNoCase("USA06.map") != 0)
+		return;
+
+	// Reborn: Only smooth the short final bend. Retain longer detours and the original stopping tolerance.
+	const Coord3D &pos = *obj->getPosition();
+	const Real distance = WWMath::Sqrtf(sqr(end.x - pos.x) + sqr(end.y - pos.y));
+	if (distance > 55.0f || info.distAlongPath > distance + PATHFIND_CELL_SIZE_F)
+		return;
+
+	info.posOnPath = end;
+	info.distAlongPath = distance;
+}
+
+//-------------------------------------------------------------------------------------------------
 DECLARE_PERF_TIMER(doLocomotor)
 /**
  * Compute drive forces
@@ -2815,6 +2848,9 @@ UpdateSleepTime AIUpdateInterface::doLocomotor()
 							CRCDEBUG_LOG(("AIUpdateInterface::doLocomotor() - calling computePointOnPath() for %s",
 								DebugDescribeObject(getObject()).str()));
 							getPath()->computePointOnPath(getObject(), m_locomotorSet, *getObject()->getPosition(), info);
+							// Reborn: Use the same final approach for steering and arrival checks.
+							if (m_lastCommandSource == CMD_FROM_SCRIPT && m_stateMachine->getCurrentStateID() == AI_MOVE_TO)
+								adjustUSA06CrusaderApproach(getObject(), getPath(), info);
 							onPathDistToGoal = info.distAlongPath;
 							goalPos = info.posOnPath;
 							// layer is a possible bridge in the path.  Check & set the layer if applicable.
@@ -3105,6 +3141,9 @@ Real AIUpdateInterface::getLocomotorDistanceToGoal()
 					ClosestPointOnPathInfo info;
 					CRCDEBUG_LOG(("AIUpdateInterface::getLocomotorDistanceToGoal() - calling computePointOnPath() for object %d", getObject()->getID()));
 					getPath()->computePointOnPath(getObject(), m_locomotorSet, *getObject()->getPosition(), info);
+					// Reborn: Use the same final approach for steering and arrival checks.
+					if (m_lastCommandSource == CMD_FROM_SCRIPT && m_stateMachine->getCurrentStateID() == AI_MOVE_TO)
+						adjustUSA06CrusaderApproach(getObject(), getPath(), info);
 					goalPos = info.posOnPath;
 					dist = info.distAlongPath;
 				}
