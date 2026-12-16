@@ -6229,6 +6229,15 @@ void ScriptActions::doSoundOverrideVolume( const AsciiString& soundEventName, Re
 void ScriptActions::doSetToppleDirection( const AsciiString& unitName, const Coord3D *dir )
 {
 	TheScriptEngine->setToppleDirection(unitName, dir);
+
+	// Reborn: USA06 sets q5's fall direction immediately before the wave kill. Leave ordinary deaths untouched.
+	if (unitName == "q5" && TheGameState &&
+		TheGameState->getMapLeafName(TheGameState->getPristineMapName()).compareNoCase("USA06.map") == 0)
+	{
+		Object *tower = TheScriptEngine->getUnitNamed(unitName);
+		if (tower && !tower->isEffectivelyDead() && tower->getTemplate()->getName() == "USA06_WaveTower_Q5")
+			doUnitReceiveUpgrade(unitName, "Upgrade_USA06WaveTopple");
+	}
 }
 
 //-------------------------------------------------------------------------------------------------
