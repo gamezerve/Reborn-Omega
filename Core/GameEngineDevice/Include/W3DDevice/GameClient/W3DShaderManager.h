@@ -33,6 +33,7 @@
 
 #pragma once
 
+#include <chrono> // Reborn: Monotonic timing for camera jumps.
 #include "WW3D2/texture.h"
 enum FilterTypes CPP_11(: Int);
 enum FilterModes CPP_11(: Int);
@@ -174,7 +175,11 @@ protected:
 				DEFAULT_PAN_FACTOR = 30};
 	Int m_maxCount;
 	Int m_lastFrame;
-	Real m_elapsedLogicSeconds; // Reborn: Zoom duration follows active logic FPS, independently of render count.
+	Real m_elapsedLogicSeconds; // Reborn: Preserve simulation timing for one-way zooms.
+	// Reborn: Measure both halves of a camera jump on a single clock, excluding paused time.
+	std::chrono::steady_clock::time_point m_jumpSample;
+	std::chrono::steady_clock::duration m_jumpElapsed{};
+	Int m_jumpLogicFps = 30; // Reborn: Keep the scripted rate fixed across both halves of the jump.
 	Bool m_decrement;
 	Bool m_skipRender;
 	Bool m_additive;

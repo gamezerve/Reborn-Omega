@@ -1056,20 +1056,35 @@ Bool ScreenMotionBlurFilter::postRender(FilterModes mode, Coord2D &scrollDelta,B
 	Bool jumpAfterRender = false;
 	if (!pan)
 	{
-		// Reborn: Preserve the original 12/30-second phase at any active logic FPS and account for skipped logic frames.
-		// Reborn: Logic cannot advance faster than the render-bound update; uncapped mode reports a sentinel, not its real FPS.
-		const Int logicFps = min(TheFramePacer->getActualLogicTimeScaleFps(), TheFramePacer->getActualFramesPerSecondLimit());
-		const Int frame = TheGameLogic->getFrame();
-		const Int elapsedFrames = frame - m_lastFrame;
-		if (elapsedFrames > 0)
-			m_elapsedLogicSeconds += (Real)elapsedFrames / (Real)(logicFps > 0 ? logicFps : 30);
-		Real elapsedSeconds = m_elapsedLogicSeconds;
-		if (logicFps > 0 && TheFramePacer->getActualFramesPerSecondLimit() > logicFps)
-			elapsedSeconds += TheGameEngine->getLogicInterpolationAlpha() / (Real)logicFps;
-		if (elapsedSeconds < 0.0f)
-			elapsedSeconds = 0.0f; // Reborn: A pause immediately after setup must not extrapolate before the starting image.
+		Real elapsedSeconds;
+		if (m_doZoomTo)
+		{
+			// Reborn: Sample real time once per render without adding a second frame limiter.
+			const auto now = std::chrono::steady_clock::now();
+			if (!TheGameLogic->isGamePaused())
+				m_jumpElapsed += now - m_jumpSample;
+			m_jumpSample = now;
+			elapsedSeconds = std::chrono::duration<Real>(m_jumpElapsed).count();
+		}
+		else
+		{
+			// Reborn: Preserve the original 12/30-second phase at any active logic FPS and account for skipped logic frames.
+			// Reborn: Logic cannot advance faster than the render-bound update; uncapped mode reports a sentinel, not its real FPS.
+			const Int logicFps = min(TheFramePacer->getActualLogicTimeScaleFps(), TheFramePacer->getActualFramesPerSecondLimit());
+			const Int frame = TheGameLogic->getFrame();
+			const Int elapsedFrames = frame - m_lastFrame;
+			if (elapsedFrames > 0)
+				m_elapsedLogicSeconds += (Real)elapsedFrames / (Real)(logicFps > 0 ? logicFps : 30);
+			elapsedSeconds = m_elapsedLogicSeconds;
+			if (logicFps > 0 && TheFramePacer->getActualFramesPerSecondLimit() > logicFps)
+				elapsedSeconds += TheGameEngine->getLogicInterpolationAlpha() / (Real)logicFps;
+			if (elapsedSeconds < 0.0f)
+				elapsedSeconds = 0.0f; // Reborn: A pause immediately after setup must not extrapolate before the starting image.
+		}
 
-		const Real phaseSeconds = (Real)MAX_COUNT / ((Real)COUNT_STEP * 30.0f);
+		// Reborn: Each jump phase lasts 12 scripted logic frames. One-way zooms retain their original timing.
+		const Real phaseFps = m_doZoomTo ? (Real)m_jumpLogicFps : 30.0f;
+		const Real phaseSeconds = (Real)MAX_COUNT / ((Real)COUNT_STEP * phaseFps);
 		Real phaseProgress = elapsedSeconds / phaseSeconds;
 		if (m_decrement)
 		{
@@ -1171,14 +1186,6 @@ Bool ScreenMotionBlurFilter::postRender(FilterModes mode, Coord2D &scrollDelta,B
 
 Bool ScreenMotionBlurFilter::setup(FilterModes mode)
 {
-	// Reborn: Start each zoom from the current logic/render instant, not the previous filter's last frame.
-	m_lastFrame = TheGameLogic->getFrame();
-	m_elapsedLogicSeconds = 0.0f;
-	// Reborn: Use the same effective logic FPS for the setup interpolation offset and subsequent progress.
-	const Int logicFps = min(TheFramePacer->getActualLogicTimeScaleFps(), TheFramePacer->getActualFramesPerSecondLimit());
-	if (logicFps > 0 && TheFramePacer->getActualFramesPerSecondLimit() > logicFps)
-		m_elapsedLogicSeconds = -TheGameEngine->getLogicInterpolationAlpha() / (Real)logicFps;
-
 	m_additive = false;
 
 	if (mode == FM_VIEW_MB_IN_AND_OUT_SATURATE ||
@@ -1191,6 +1198,21 @@ Bool ScreenMotionBlurFilter::setup(FilterModes mode)
 	if (mode == FM_VIEW_MB_IN_AND_OUT_SATURATE ||
 			mode == FM_VIEW_MB_IN_AND_OUT_ALPHA ) {
 		m_doZoomTo = true;
+		// Reborn: Sample the script's logic rate once, independently of the cinematic render cap.
+		const Int logicFps = TheFramePacer->getLogicTimeScaleFps();
+		m_jumpLogicFps = TheFramePacer->isLogicTimeScaleEnabled() && logicFps > 0 ? logicFps : 30;
+		m_jumpSample = std::chrono::steady_clock::now();
+		m_jumpElapsed = std::chrono::steady_clock::duration::zero();
+	}
+	else
+	{
+		// Reborn: Start each zoom from the current logic/render instant, not the previous filter's last frame.
+		m_lastFrame = TheGameLogic->getFrame();
+		m_elapsedLogicSeconds = 0.0f;
+		// Reborn: Use the same effective logic FPS for the setup interpolation offset and subsequent progress.
+		const Int logicFps = min(TheFramePacer->getActualLogicTimeScaleFps(), TheFramePacer->getActualFramesPerSecondLimit());
+		if (logicFps > 0 && TheFramePacer->getActualFramesPerSecondLimit() > logicFps)
+			m_elapsedLogicSeconds = -TheGameEngine->getLogicInterpolationAlpha() / (Real)logicFps;
 	}
 	if (mode >= FM_VIEW_MB_PAN_ALPHA)	{
 		m_panFactor = (int)mode - FM_VIEW_MB_PAN_ALPHA;
