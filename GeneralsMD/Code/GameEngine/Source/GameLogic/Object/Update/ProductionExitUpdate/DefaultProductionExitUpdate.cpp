@@ -39,7 +39,92 @@
 #include "GameLogic/Module/AIUpdate.h"
 #include "GameLogic/Module/DefaultProductionExitUpdate.h"
 #include "GameLogic/Object.h"
-//#include "GameLogic/PartitionManager.h"
+// Reborn: Check nearby idle drones and their construction tasks before clearing the exit.
+#include "GameLogic/PartitionManager.h"
+#include "GameLogic/Module/DozerAIUpdate.h"
+
+// Reborn: Share the compact target spacing between parking and busy-door bypasses.
+static constexpr Real constructionDroneExitSpacing = 15.0f;
+
+//-------------------------------------------------------------------------------------------------
+/** Reborn: Clear the Command Center door without interrupting active construction drones. */
+//-------------------------------------------------------------------------------------------------
+static Bool clearConstructionDroneExit(Object* drone, const Coord3D& door, const Coord3D& forward)
+{
+	// Reborn: Leave a small tolerance for aircraft grid rounding.
+	const Real spacing = constructionDroneExitSpacing;
+	const Real minSeparation = spacing - 0.25f * PATHFIND_CELL_SIZE_F;
+	std::vector<Object*> blockers;
+	std::vector<Coord3D> occupied;
+	{
+		// Reborn: Finish the spatial query before issuing orders that may start another query.
+		ObjectIterator* iter = ThePartitionManager->iterateObjectsInRange(&door, 5.0f * spacing, FROM_CENTER_2D);
+		MemoryPoolObjectHolder hold(iter);
+		for (Object* other = iter->first(); other; other = iter->next())
+		{
+			if (other == drone || other->getTemplate() != drone->getTemplate() || other->isEffectivelyDead() ||
+				other->isOffMap() || other->getContainedBy() || drone->getRelationship(other) != ALLIES)
+				continue;
+			const Coord3D& pos = *other->getPosition();
+			occupied.push_back(pos);
+			if (sqr(pos.x - door.x) + sqr(pos.y - door.y) < sqr(minSeparation))
+				blockers.push_back(other);
+		}
+	}
+
+	Bool clear = true;
+	for (Object* other : blockers)
+	{
+		AIUpdateInterface* ai = other->getAIUpdateInterface();
+		DozerAIInterface* dozer = ai ? ai->getDozerAIInterface() : nullptr;
+		if (!dozer || !other->isMobile() || !ai->isIdle() || ai->isMoving() || ai->isBusy() ||
+			dozer->getCurrentTask() != DOZER_TASK_INVALID || dozer->isAnyTaskPending() ||
+			other->testStatus(OBJECT_STATUS_IS_USING_ABILITY))
+		{
+			clear = false;
+			continue;
+		}
+
+		// Reborn: Fill the nearest rows beside and ahead of the door before spreading farther out.
+		static const ICoord2D slots[] = {
+			{0, 1}, {0, -1}, {1, 0}, {1, 1}, {1, -1},
+			{2, 0}, {0, 2}, {0, -2}, {2, 1}, {2, -1}, {1, 2}, {1, -2},
+			{2, 2}, {2, -2}, {3, 0}, {0, 3}, {0, -3}, {3, 1}, {3, -1}, {1, 3}, {1, -3}
+		};
+		Bool moved = false;
+		for (const ICoord2D& slot : slots)
+		{
+			Coord3D spot = door;
+			spot.x += spacing * (slot.x * forward.x - slot.y * forward.y);
+			spot.y += spacing * (slot.x * forward.y + slot.y * forward.x);
+			if (!TheAI->pathfinder()->adjustDestination(other, ai->getLocomotorSet(), &spot))
+				continue;
+			const Real dx = spot.x - door.x;
+			const Real dy = spot.y - door.y;
+			if (dx * forward.x + dy * forward.y < -PATHFIND_CELL_SIZE_F ||
+				dx * dx + dy * dy < sqr(minSeparation) || dx * dx + dy * dy > sqr(4.0f * spacing))
+				continue;
+			Bool freeSpot = true;
+			for (const Coord3D& pos : occupied)
+			{
+				if (sqr(spot.x - pos.x) + sqr(spot.y - pos.y) < sqr(minSeparation))
+				{
+					freeSpot = false;
+					break;
+				}
+			}
+			if (!freeSpot)
+				continue;
+			ai->aiMoveToPosition(&spot, CMD_FROM_AI);
+			occupied.push_back(spot);
+			moved = true;
+			break;
+		}
+		if (!moved)
+			clear = false;
+	}
+	return clear;
+}
 
 //-------------------------------------------------------------------------------------------------
 DefaultProductionExitUpdate::DefaultProductionExitUpdate( Thing *thing, const ModuleData* moduleData ) : UpdateModule( thing, moduleData )
@@ -154,7 +239,8 @@ void DefaultProductionExitUpdate::exitObjectViaDoor( Object *newObj, ExitDoorTyp
 		AIUpdateInterface *ai = newObj->getAIUpdateInterface();
 		Locomotor *loco = ai ? ai->getCurLocomotor() : nullptr;
 		// Reborn: Fly straight through the door and leave room to climb while moving forward.
-		if (creationObject->isKindOf(KINDOF_COMMANDCENTER) && loco && loco->beginLowFactoryExit())
+		const Bool droneExit = creationObject->isKindOf(KINDOF_COMMANDCENTER) && loco && loco->beginLowFactoryExit();
+		if (droneExit)
 		{
 			getNaturalRallyPoint(tmp, false);
 			const Coord3D* forward = creationObject->getUnitDirectionVector2D();
@@ -168,7 +254,27 @@ void DefaultProductionExitUpdate::exitObjectViaDoor( Object *newObj, ExitDoorTyp
 		std::vector<Coord3D> exitPath;
 		exitPath.push_back(tmp);
 
-		if (m_rallyPointExists)
+		// Reborn: Keep the door waypoint separate from the aircraft's final destination.
+		if (droneExit)
+		{
+			const Coord3D forward = *creationObject->getUnitDirectionVector2D();
+			const Bool doorClear = clearConstructionDroneExit(newObj, tmp, forward);
+			if (m_rallyPointExists || !doorClear)
+			{
+				if (m_rallyPointExists)
+					tmp = m_rallyPoint;
+				else
+				{
+					// Reborn: Bypass a busy drone without cancelling its task.
+					const Real spacing = constructionDroneExitSpacing;
+					tmp.x += forward.x * spacing;
+					tmp.y += forward.y * spacing;
+				}
+				// Reborn: The exit state adjusts this point after clearing the door.
+				exitPath.push_back(tmp);
+			}
+		}
+		else if (m_rallyPointExists)
 		{
 			tmp = m_rallyPoint;
 			if (ai && ai->isDoingGroundMovement())

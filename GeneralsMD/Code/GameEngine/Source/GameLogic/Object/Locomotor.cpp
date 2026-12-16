@@ -2394,7 +2394,8 @@ Bool Locomotor::handleBehaviorZ(Object* obj, PhysicsBehavior *physics, const Coo
 							if (underRoof && ai && ai->getCurrentStateID() == AI_FOLLOW_EXITPRODUCTION_PATH)
 							{
 								const ExitInterface* exit = factory->getObjectExitInterface();
-								const Coord3D* end = ai->getGoalPosition();
+								// Reborn: Only the first leg controls takeoff, even with a distant rally point.
+								const Coord3D* end = ai->friend_getGoalPathPosition(0);
 								Coord3D start;
 								if (exit && end && exit->getExitPosition(start))
 								{

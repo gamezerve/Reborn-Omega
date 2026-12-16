@@ -3510,6 +3510,9 @@ StateReturnType AIFollowPathState::onEnter()
 		ai->setCanPathThroughUnits(true);
 		setAdjustsDestination(false);
 		m_adjustFinal = true;
+		// Reborn: Reserve a free hover destination only when the drone starts its final rally leg.
+		const Locomotor* loco = ai->getCurLocomotor();
+		setAdjustFinalDestinationEvenIfNotDoingGroundMovement(loco && loco->isLowFactoryExit() && nextPos != nullptr);
 	}
 	StateReturnType ret = AIInternalMoveToState::onEnter();
 	if (obj->getFormationID() != NO_FORMATION_ID) {

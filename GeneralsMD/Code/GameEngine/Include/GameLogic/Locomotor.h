@@ -267,6 +267,7 @@ public:
 		return true;
 	}
 
+	Bool isLowFactoryExit() const { return getFlag(LOW_FACTORY_EXIT); } // Reborn: Identify the initial low-flight leg.
 	void restorePreferredHeightFromTemplate() { m_preferredHeight = m_template->m_preferredHeight; };
 	Real getPreferredHeightDamping() const { return m_preferredHeightDamping;}
 	LocomotorAppearance getAppearance() const { return m_template->m_appearance; }
