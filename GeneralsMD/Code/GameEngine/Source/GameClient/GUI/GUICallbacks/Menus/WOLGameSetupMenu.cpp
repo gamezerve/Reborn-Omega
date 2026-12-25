@@ -29,6 +29,7 @@
 ///////////////////////////////////////////////////////////////////////////////////////
 
 #include "PreRTS.h"	// This must go first in EVERY cpp file in the GameEngine
+#include <Utility/algorithm_adapter.h>
 
 #include "GameClient/CampaignManager.h" // Reborn: Resolve online layout names for the selected theme.
 
@@ -963,7 +964,7 @@ static void handleOnlineResourceMultiplierSelection()
 
 	Int value = (Int)GadgetComboBoxGetItemData(comboBoxResourceMultiplier, selected);
 	// Reborn: Keep GO cash multipliers on the same exact five-percent steps used by LAN.
-	value = clamp(75, value, 125);
+	value = std::clamp(value, 75, 125);
 	value = 75 + ((value - 75) / 5) * 5;
 	// Reborn: Save this account's hosting preference independently of LAN and values received as a guest.
 	CustomMatchPreferences preferences;
@@ -1011,7 +1012,7 @@ static void handleOnlineMaxCameraHeightChanged(Bool clampText)
 		}
 		else
 		{
-			value = clamp(310, value, 750);
+			value = std::clamp(value, 310, 750);
 		}
 	}
 
@@ -2598,7 +2599,6 @@ static void fillPlayerInfo(const PeerResponse *resp, PlayerInfo *info)
 	info->m_locale		= resp->locale.c_str();
 	info->m_rankPoints= resp->player.rankPoints;
 	info->m_side			= resp->player.side;
-	info->m_preorder	= resp->player.preorder;
 }
 
 //-------------------------------------------------------------------------------------------------

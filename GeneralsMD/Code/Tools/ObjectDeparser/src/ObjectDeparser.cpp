@@ -149,7 +149,9 @@ BOOL CObjectDeparserApp::InitInstance()
 		12,
 		"Loading data archives...");
 
+#ifdef REBORN_BUILD
 	TheArchiveFileSystem->loadMods();
+#endif
 
 	INI ini;
 

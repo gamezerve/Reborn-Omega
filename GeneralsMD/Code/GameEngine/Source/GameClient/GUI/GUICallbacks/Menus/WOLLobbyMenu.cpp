@@ -512,14 +512,7 @@ static void playerTooltip(GameWindow *window,
 
 	if (col == 0)
 	{
-		if (info->m_preorder)
-		{
-			TheMouse->setCursorTooltip( TheGameText->fetch("TOOLTIP:LobbyOfficersClub") );
-		}
-		else
-		{
-			TheMouse->setCursorTooltip( UnicodeString::TheEmptyString);
-		}
+		TheMouse->setCursorTooltip( UnicodeString::TheEmptyString);
 		return;
 	}
 
@@ -854,28 +847,15 @@ static Int insertPlayerInListbox(const PlayerInfo& info, Color color)
 	}
 	*/
 
-	// TODO_NGMP: Reimplement this, what were the pre-order bonuses?
-	Bool isPreorder = true;
-	//Bool isPreorder = TheGameSpyInfo->didPlayerPreorder(info.m_profileID);
-
-	const Image *preorderImg = TheMappedImageCollection->findImageByName("OfficersClubsmall");
-	Int w = (preorderImg)?preorderImg->getImageWidth():10;
-	//Int h = (preorderImg)?preorderImg->getImageHeight():10;
-	w = std::min(w, GadgetListBoxGetColumnWidth(listboxLobbyPlayers, 0));
+	// TheSuperHackers @refactor The list box image size was taken from the 26x26 Officer's Club image. The small rank images are 26x26 too.
+	const Int imageSize = 26;
+	Int w = std::min(GadgetListBoxGetColumnWidth(listboxLobbyPlayers, 0), imageSize);
 	Int h = w;
-	if (!isPreorder)
-		preorderImg = nullptr;
 
 	const Image *rankImg = LookupSmallRankImage(currentSide, currentRank);
 
-#if 0  //Officer's Club (preorder image) no longer used in Zero Hour
-	Int index = GadgetListBoxAddEntryImage(listboxLobbyPlayers, preorderImg, -1, 0, w, h);
-	GadgetListBoxAddEntryImage(listboxLobbyPlayers, rankImg, index, 1, w, h);
-	GadgetListBoxAddEntryText(listboxLobbyPlayers, uStr, color, index, 2);
-#else
 	Int index = GadgetListBoxAddEntryImage(listboxLobbyPlayers, rankImg, -1, 0, w, h);
 	GadgetListBoxAddEntryText(listboxLobbyPlayers, uStr, color, index, 1);
-#endif
 
 	// attach data
 	GadgetListBoxSetItemData(listboxLobbyPlayers, (void*)info.m_profileID, index);
@@ -1071,7 +1051,6 @@ void PopulateLobbyPlayerListbox()
 						pi.m_flags = 0;
 						pi.m_rankPoints = rankPoints;
 						pi.m_side = favorite;
-						pi.m_preorder = 0;
 					}
 
 					// restore top visible entry
@@ -1682,7 +1661,6 @@ static void fillPlayerInfo(const PeerResponse *resp, PlayerInfo *info)
 	info->m_locale		= resp->locale.c_str();
 	info->m_rankPoints= resp->player.rankPoints;
 	info->m_side			= resp->player.side;
-	info->m_preorder	= resp->player.preorder;
 }
 
 #ifdef PERF_TEST

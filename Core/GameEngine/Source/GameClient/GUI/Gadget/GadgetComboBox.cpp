@@ -46,6 +46,7 @@
 
 // SYSTEM INCLUDES ////////////////////////////////////////////////////////////
 #include "PreRTS.h"	// This must go first in EVERY cpp file in the GameEngine
+#include <Utility/algorithm_adapter.h>
 
 // USER INCLUDES //////////////////////////////////////////////////////////////
 #include "Common/Language.h"
@@ -1124,9 +1125,9 @@ void GadgetComboBoxCenterSelectedEntry( GameWindow *comboBox )
 	if (selectedIndex < 0)
 		return;
 
-	Int visibleEntries = clamp(1, comboBoxData->maxDisplay, comboBoxData->entryCount);
+	Int visibleEntries = clampLowFirst(comboBoxData->maxDisplay, 1, comboBoxData->entryCount);
 	Int maximumTopEntry = max(0, comboBoxData->entryCount - visibleEntries);
-	Int topEntry = clamp(0, selectedIndex - visibleEntries / 2, maximumTopEntry);
+	Int topEntry = std::clamp(selectedIndex - visibleEntries / 2, 0, maximumTopEntry);
 	GadgetListBoxSetTopVisibleEntry(listBox, topEntry);
 }
 

@@ -28,6 +28,7 @@
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 
 #include "Common/CustomControlBar.h" // Reborn: Fixed custom tooltip art overrides the layout theme.
+#include <Utility/algorithm_adapter.h>
 #include "Common/GameUtility.h"
 #include "Common/GlobalData.h"
 #include "Common/Radar.h"
@@ -716,7 +717,7 @@ void W3DCommandBarBackgroundDraw( GameWindow *window, WinInstanceData *instData 
 					Int w = h * watermark->getImageWidth() / watermark->getImageHeight();
 					if (w > size.x - 8) { w = size.x - 8; h = w * watermark->getImageHeight() / watermark->getImageWidth(); }
 					// Reborn: Widen only the original observer watermark by 25%, keeping its height, center and opacity.
-					w = MIN(size.x - 8, w * 5 / 4);
+					w = std::min(size.x - 8, w * 5 / 4);
 					const Int x = pos.x + (size.x - w) / 2, y = pos.y + (size.y - h) / 2;
 					TheWindowManager->winDrawImage(watermark, x, y, x + w, y + h, GameMakeColor(255, 255, 255, 90));
 				}

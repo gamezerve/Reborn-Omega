@@ -62,6 +62,7 @@
 
 #include <vector>
 #include "texture.h" // Reborn: Hold and restore shroud texture references during underwater compositing.
+#include <Utility/algorithm_adapter.h>
 
 /*
 ** Global Instance of the DX8MeshRender
@@ -1821,8 +1822,8 @@ unsigned DX8TextureCategoryClass::Add_Mesh(
 						unsigned short idx;
 
 						idx=(unsigned short)(strip[i+1]);
-						vmin=MIN(vmin,idx);
-						vmax=MAX(vmax,idx);
+						vmin=std::min(idx, vmin);
+						vmax=std::max(idx, vmax);
 						*dst_indices++=idx;
 					}
 
@@ -1868,20 +1869,20 @@ unsigned DX8TextureCategoryClass::Add_Mesh(
 					unsigned short idx;
 
 					idx=(unsigned short)(src_indices[i][0]+vertex_offset);
-					vmin=MIN(vmin,idx);
-					vmax=MAX(vmax,idx);
+					vmin=std::min(idx, vmin);
+					vmax=std::max(idx, vmax);
 					*dst_indices++=idx;
 //					WWDEBUG_SAY(("%d, ",idx));
 
 					idx=(unsigned short)(src_indices[i][1]+vertex_offset);
-					vmin=MIN(vmin,idx);
-					vmax=MAX(vmax,idx);
+					vmin=std::min(idx, vmin);
+					vmax=std::max(idx, vmax);
 					*dst_indices++=idx;
 //					WWDEBUG_SAY(("%d, ",idx));
 
 					idx=(unsigned short)(src_indices[i][2]+vertex_offset);
-					vmin=MIN(vmin,idx);
-					vmax=MAX(vmax,idx);
+					vmin=std::min(idx, vmin);
+					vmax=std::max(idx, vmax);
 					*dst_indices++=idx;
 //					WWDEBUG_SAY(("%d",idx));
 				}
@@ -2256,11 +2257,11 @@ void DX8TextureCategoryClass::Render()
 							vmaterial->Set_Opacity(mesh->Get_Alpha_Override());
 							Renderer::Set_Shader(theAlphaShader);
 							Renderer::Apply_Render_State_Changes();
-							DX8Wrapper::Set_DX8_Render_State(D3DRS_ALPHAREF, (int)((float)0x60 * mesh->Get_Alpha_Override()));
+							Renderer::Set_Alpha_Test_Reference((int)((float)0x60 * mesh->Get_Alpha_Override()));
 
 							renderer->Render(mesh->Get_Base_Vertex_Offset());
 
-							DX8Wrapper::Set_DX8_Render_State(D3DRS_ALPHAREF, 0x60);
+							Renderer::Set_Alpha_Test_Reference(0x60);
 							vmaterial->Set_Opacity(oldOpacity);	//restore previous value
 							vmaterial->Set_Diffuse(oldDiffuse.X, oldDiffuse.Y, oldDiffuse.Z);
 							Renderer::Set_Shader(theShader);	//restore previous value

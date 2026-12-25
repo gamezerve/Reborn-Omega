@@ -51,6 +51,7 @@
 // USER INCLUDES //////////////////////////////////////////////////////////////
 //-----------------------------------------------------------------------------
 #include "PreRTS.h"	// This must go first in EVERY cpp file in the GameEngine
+#include <Utility/algorithm_adapter.h>
 
 #include "Common/GameUtility.h"
 #include "Common/CustomControlBar.h" // Reborn: Legacy observer cards remain available on the original control bar.
@@ -378,9 +379,9 @@ void ControlBar::populateObserverInfoWindow ()
 		place(staticTextPlayerName, 236, 496, 598, 520);
 		const char* labels[] = {"StaticTextObsUnits", "StaticTextObsBuildings", "StaticTextObsUnitsKilled", "StaticTextObsUnitsLost"};
 		GameWindow* values[] = {staticTextNumberOfUnits, staticTextNumberOfBuildings, staticTextNumberOfUnitsKilled, staticTextNumberOfUnitsLost};
-		GameFont* labelFont = TheWindowManager->winFindFont("Arial", MAX(8, 10 * TheDisplay->getHeight() / 600), FALSE);
-		GameFont* valueFont = TheWindowManager->winFindFont("Arial", MAX(9, 12 * TheDisplay->getHeight() / 600), TRUE);
-		staticTextPlayerName->winSetFont(TheWindowManager->winFindFont("Arial", MAX(10, 14 * TheDisplay->getHeight() / 600), TRUE));
+		GameFont* labelFont = TheWindowManager->winFindFont("Arial", std::max<UnsignedInt>(8, 10 * TheDisplay->getHeight() / 600), FALSE);
+		GameFont* valueFont = TheWindowManager->winFindFont("Arial", std::max<UnsignedInt>(9, 12 * TheDisplay->getHeight() / 600), TRUE);
+		staticTextPlayerName->winSetFont(TheWindowManager->winFindFont("Arial", std::max<UnsignedInt>(10, 14 * TheDisplay->getHeight() / 600), TRUE));
 		for (Int i = 0; i < 4; ++i)
 		{
 			AsciiString id; id.format("ControlBar.wnd:%s", labels[i]);

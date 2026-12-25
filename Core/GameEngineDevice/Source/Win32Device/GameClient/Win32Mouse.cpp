@@ -368,7 +368,7 @@ void Win32Mouse::initCursorResources()
 	// Reborn: Record the actual loose-file search context once per resource initialization, not on mouse movement.
 	char cursorWorkingDirectory[MAX_PATH] = {};
 	GetCurrentDirectoryA(MAX_PATH, cursorWorkingDirectory);
-	REBORN_LOG("CURSOR INIT: cwd=%s modDir=%s", cursorWorkingDirectory, TheGlobalData->m_modDir.str());
+	REBORN_LOG("CURSOR INIT: cwd=%s modDirs=%u", cursorWorkingDirectory, static_cast<unsigned>(TheGlobalData->m_modDirs.size()));
 	Int cursorLoadedCount = 0;
 	Int cursorMissingCount = 0;
 	for (Int cursor=FIRST_CURSOR; cursor<NUM_MOUSE_CURSORS; cursor++)
@@ -388,13 +388,11 @@ void Win32Mouse::initCursorResources()
 
 				// check for a MOD cursor.
 				Bool loaded = FALSE;
-				if (TheGlobalData->m_modDir.isNotEmpty())
+				const std::vector<AsciiString>& modDirs = TheGlobalData->m_modDirs;
+				for (std::vector<AsciiString>::const_iterator it = modDirs.begin(); it != modDirs.end(); ++it)
 				{
-					AsciiString fname;
-					if (m_cursorInfo[cursor].numDirections > 1)
-						fname.format("%sdata\\cursors\\%s%d.ANI", TheGlobalData->m_modDir.str(), m_cursorInfo[cursor].textureName.str(), direction);
-					else
-						fname.format("%sdata\\cursors\\%s.ANI", TheGlobalData->m_modDir.str(), m_cursorInfo[cursor].textureName.str());
+					AsciiString fname = *it;
+					fname.concat(resourcePath);
 
 					if (TheLocalFileSystem->doesFileExist(fname.str()))
 					{
@@ -402,6 +400,7 @@ void Win32Mouse::initCursorResources()
 						if (!cursorResources[cursor][direction]) // Reborn: File existence alone does not guarantee a valid Windows cursor.
 							REBORN_LOG("CURSOR LOAD FAILED: file=%s cursor=%d direction=%d win32Error=%lu", fname.str(), cursor, direction, GetLastError());
 						loaded = TRUE;
+						break;
 					}
 				}
 

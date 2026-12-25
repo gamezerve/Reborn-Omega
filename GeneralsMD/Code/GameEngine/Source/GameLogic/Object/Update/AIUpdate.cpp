@@ -1781,7 +1781,7 @@ Bool AIUpdateInterface::processCollision(PhysicsBehavior *physics, Object *other
 						const Coord3D* otherPos = other->getPosition();
 
 						const Real BOAT_YIELD_DISTANCE =
-							MAX(
+							std::max(
 								60.0f,
 								getObject()->getGeometryInfo().getMinorRadius() +
 								other->getGeometryInfo().getMinorRadius());

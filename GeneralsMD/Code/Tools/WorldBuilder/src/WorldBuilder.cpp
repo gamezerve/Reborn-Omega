@@ -360,7 +360,9 @@ BOOL CWorldBuilderApp::InitInstance()
 	initSubsystem(TheLocalFileSystem, (LocalFileSystem*)new Win32LocalFileSystem);
 	initSubsystem(TheArchiveFileSystem, (ArchiveFileSystem*)new BIGFileSystem);
 
+#ifdef REBORN_BUILD
 	TheArchiveFileSystem->loadMods();
+#endif
 
 	// Just for kicks, get the HINSTANCE that WOL would need
 	// if we were going to use it, which we aren't.

@@ -236,9 +236,6 @@ public:
 	Bool isMultiPlayer(); // TRUE if 2+ human are present
 	Bool isSandbox(); // TRUE if everybody is on the same team
 
-	Bool isPlayerPreorder(Int index);
-	void markPlayerAsPreorder(Int index);
-
   inline Bool oldFactionsOnly() const;
   inline void setOldFactionsOnly( Bool oldFactionsOnly );
 
@@ -252,7 +249,6 @@ public:
 	inline void setLanMaxCameraHeight(Int value);
 
 protected:
-	Int m_preorderMask;
 	Int m_crcInterval;
 	Bool m_inGame;
 	Bool m_inProgress;
@@ -339,6 +335,8 @@ protected:
 	virtual void loadPostProcess() override;
 
 public:
+	void restoreOriginalSetup();
+
 	SkirmishGameInfo()
 	{
 		for (Int i = 0; i< MAX_SLOTS; ++i)

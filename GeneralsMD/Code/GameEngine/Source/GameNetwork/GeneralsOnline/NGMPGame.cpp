@@ -1,4 +1,5 @@
 #include "GameNetwork/GeneralsOnline/NGMPGame.h"
+#include <Utility/algorithm_adapter.h>
 #include "GameNetwork/GeneralsOnline/RebornOnlineClock.h" // Reborn: Use the compatible online timer without changing supported systems.
 #include "GameLogic/VictoryConditions.h"
 #include "Common/PlayerList.h"
@@ -335,7 +336,7 @@ void NGMPGame::startGame(Int gameID)
 		SyncWithLobby(pLobbyInterface->GetCurrentLobby());
 
 	// Reborn: Commit one normalized GO cash multiplier value for every gameplay system.
-	Int resourceMultiplierPercent = clamp(75, getResourceMultiplierPercent(), 125);
+	Int resourceMultiplierPercent = std::clamp(getResourceMultiplierPercent(), 75, 125);
 	resourceMultiplierPercent = 75 + ((resourceMultiplierPercent - 75) / 5) * 5;
 	setResourceMultiplierPercent(resourceMultiplierPercent);
 	g_resourceMultiplierPercent = resourceMultiplierPercent;
@@ -469,18 +470,6 @@ void NGMPGame::launchGame(void)
 	
 
 	setGameInProgress(TRUE);
-
-	for (Int i = 0; i < MAX_SLOTS; ++i)
-	{
-		const NGMPGameSlot* slot = getGameSpySlot(i);
-		if (slot->isHuman())
-		{
-			// TODO_NGMP:
-			bool bPreordered = false;
-			if (bPreordered)
-				markPlayerAsPreorder(i);
-		}
-	}
 
 	// Set up the game network
 	AsciiString user;

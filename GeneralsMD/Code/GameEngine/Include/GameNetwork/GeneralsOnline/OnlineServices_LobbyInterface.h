@@ -1,6 +1,7 @@
 #pragma once
 
 #include "NGMP_include.h"
+#include <Utility/algorithm_adapter.h>
 #include "OnlineServices_RoomsInterface.h"
 #include "GameNetwork/GameInfo.h"
 #include <chrono>
@@ -100,9 +101,9 @@ inline Bool DecodeRebornLobbyUseCustomMaxCameraHeight(uint16_t lobbyOptions)
 inline Int DecodeRebornLobbyMaxCameraHeight(uint16_t lobbyOptions)
 {
 	if (!IsLegacyPackedRebornLobbyOptions(lobbyOptions))
-		return clamp(310, (Int)lobbyOptions, 750);
+		return std::clamp((Int)lobbyOptions, 310, 750);
 
-	return clamp(310, 310 + (Int)((lobbyOptions >> 4) & 0x01FF), 750);
+	return std::clamp(310 + (Int)((lobbyOptions >> 4) & 0x01FF), 310, 750);
 }
 
 inline Int DecodeRebornLobbyResourceMultiplier(uint16_t lobbyOptions)
@@ -110,7 +111,7 @@ inline Int DecodeRebornLobbyResourceMultiplier(uint16_t lobbyOptions)
 	if (!IsLegacyPackedRebornLobbyOptions(lobbyOptions))
 		return 100;
 
-	return clamp(75, 75 + (Int)(lobbyOptions & 0x000F) * 5, 125);
+	return std::clamp(75 + (Int)(lobbyOptions & 0x000F) * 5, 75, 125);
 }
 
 enum class EJoinLobbyResult

@@ -75,6 +75,8 @@
 #include <stdexcept>
 #include <string> // Reborn: Build a cache key for the full set of texture swaps.
 
+#include <Utility/stringex.h>
+
 
 //---------------------------------------------------------------------
 // Constants
@@ -303,7 +305,7 @@ TextureClass *	W3DAssetManager::Get_Texture
 	//Just call the base implementation after adjusting reduction to deal
 	//with our special types.
 
-	if (filename && *filename && _strnicmp(filename,"ZHC",3) == 0)
+	if (filename && *filename && startsWithNoCase(filename, "ZHC"))
 		allow_reduction = false;	//don't allow reduction on our infantry textures.
 
 	TextureClass* texture = WW3DAssetManager::Get_Texture(	filename,
@@ -1052,7 +1054,7 @@ int W3DAssetManager::Recolor_Mesh(RenderObjClass *robj, const int color)
 
 	// recolor vertex material (assuming mesh is housecolor)
 	if ( (( (meshName=strchr(mesh->Get_Name(),'.') ) != nullptr && *(meshName++)) || ( (meshName=mesh->Get_Name()) != nullptr)) &&
-		_strnicmp(meshName,"HOUSECOLOR", 10) == 0)
+		startsWithNoCase(meshName, "HOUSECOLOR"))
 	{	for (i=0; i<material->Vertex_Material_Count(); i++)
 			Recolor_Vertex_Material(material->Peek_Vertex_Material(i),color);
 		didRecolor=1;
@@ -1063,8 +1065,9 @@ int W3DAssetManager::Recolor_Mesh(RenderObjClass *robj, const int color)
 	for (i=0; i<material->Texture_Count(); i++)
 	{
 		oldtex=material->Peek_Texture(i);
-		if (_strnicmp(oldtex->Get_Texture_Name(),"ZHC", 3) == 0)
-		{	//This texture needs to be adjusted for housecolor
+		if (startsWithNoCase(oldtex->Get_Texture_Name().str(), "ZHC"))
+		{
+			//This texture needs to be adjusted for housecolor
 			newtex=Recolor_Texture(oldtex,color);
 			if (newtex)
 			{
@@ -1261,7 +1264,7 @@ static Bool getMeshColorMethods(MeshClass *mesh, Bool &vertexColor, Bool &textur
 	MaterialInfoClass *material = mesh->Get_Material_Info();
 	if (material)
 	{	for (int j=0; j<material->Texture_Count(); j++)
-			if (_strnicmp(material->Peek_Texture(j)->Get_Texture_Name(),"ZHC",3) == 0)
+			if (startsWithNoCase(material->Peek_Texture(j)->Get_Texture_Name().str(), "ZHC"))
 			{	textureColor = true;
 				break;
 			}
@@ -1273,8 +1276,9 @@ static Bool getMeshColorMethods(MeshClass *mesh, Bool &vertexColor, Bool &textur
 	//isolated meshes are just "name".  We check for both starting with "HOUSECOLOR".
 	const char *meshName;
 	if ( ( (meshName=strchr(mesh->Get_Name(),'.') ) != nullptr && *(meshName++)) || ( (meshName=mesh->Get_Name()) != nullptr) )
-	{	//Check if this object has housecolors on mesh
-		if ( _strnicmp(meshName,"HOUSECOLOR", 10) == 0)
+	{
+		//Check if this object has housecolors on mesh
+		if ( startsWithNoCase(meshName, "HOUSECOLOR"))
 			vertexColor = true;
 	}
 

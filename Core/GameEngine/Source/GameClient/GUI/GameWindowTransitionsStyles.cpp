@@ -63,6 +63,8 @@
 #include "GameClient/ControlBar.h"
 #include "GameClient/GUICallbacks.h" // Reborn: Resolve the active Main Menu theme prefix.
 
+#include <Utility/algorithm_adapter.h>
+
 //-----------------------------------------------------------------------------
 // DEFINES ////////////////////////////////////////////////////////////////////
 //-----------------------------------------------------------------------------
@@ -1393,7 +1395,7 @@ void TextTypeTransition::init( GameWindow *win )
 	m_dStr = TheDisplayStringManager->newDisplayString();
 	m_fullText = GadgetStaticTextGetText(m_win);
 	Int length = m_fullText.getLength();
-	m_frameLength = MIN(length, TEXTTYPETRANSITION_END);
+	m_frameLength = std::min<Int>(TEXTTYPETRANSITION_END, length);
 }
 
 void TextTypeTransition::update( Int frame )
@@ -1516,17 +1518,17 @@ void CountUpTransition::init( GameWindow *win )
 	if(m_intValue < COUNTUPTRANSITION_END)
 	{
 		m_countState = COUNT_ONES;
-		m_frameLength = MIN(m_intValue, COUNTUPTRANSITION_END);
+		m_frameLength = std::min<Int>(COUNTUPTRANSITION_END, m_intValue);
 	}
 	else if(m_intValue/100 < COUNTUPTRANSITION_END)
 	{
 		m_countState = COUNT_100S;
-		m_frameLength = MIN(m_intValue/100, COUNTUPTRANSITION_END);
+		m_frameLength = std::min<Int>(COUNTUPTRANSITION_END, m_intValue/100);
 	}
 	else
 	{
 		m_countState = COUNT_1000S;
-		m_frameLength = MIN(m_intValue/1000, COUNTUPTRANSITION_END);
+		m_frameLength = std::min<Int>(COUNTUPTRANSITION_END, m_intValue/1000);
 	}
 
 	m_currentValue = 0;

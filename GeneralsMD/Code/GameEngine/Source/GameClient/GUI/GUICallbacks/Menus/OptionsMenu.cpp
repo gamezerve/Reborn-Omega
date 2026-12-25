@@ -89,6 +89,9 @@
 
 #include "WW3D2/ww3d.h"
 #include "WW3D2/texturefilter.h"
+#include <Utility/algorithm_adapter.h>
+
+#include <Utility/algorithm_adapter.h>
 
 // This is for non-RC builds only!!!
 #define VERBOSE_VERSION L"Release"
@@ -488,7 +491,7 @@ static void setDefaults()
 	//-------------------------------------------------------------------------------------------------
 	// slider SFX volume
 	GadgetSliderGetMinMax(sliderSFXVolume,&valMin, &valMax);
-	Real maxVolume = MAX( TheAudio->getAudioSettings()->m_defaultSoundVolume, TheAudio->getAudioSettings()->m_default3DSoundVolume );
+	Real maxVolume = std::max(TheAudio->getAudioSettings()->m_default3DSoundVolume, TheAudio->getAudioSettings()->m_defaultSoundVolume);
 	GadgetSliderSetPosition( sliderSFXVolume, REAL_TO_INT( maxVolume * 100.0f ) );
 
 	//-------------------------------------------------------------------------------------------------
@@ -588,7 +591,7 @@ static void clampOptionsMaxCameraHeightText()
 		return;
 
 	Int value = atoi(aStr.str());
-	value = clamp(310, value, 750);
+	value = std::clamp(value, 310, 750);
 
 	uStr.format(L"%d", value);
 	GadgetTextEntrySetText(textEntryMaxCameraHeight, uStr);
@@ -963,7 +966,7 @@ static void saveOptions()
 				(Real)atof(aStr.str());
 
 			value =
-				clamp(310.0f, value, 750.0f);
+				std::clamp(value, 310.0f, 750.0f);
 
 			TheWritableGlobalData->m_maxCameraHeight =
 				value;
@@ -1049,7 +1052,7 @@ static void saveOptions()
 		Int mode = WW3D::MULTISAMPLE_MODE_NONE;
 
 		// TheSuperHackers @info We are converting comboBox entry position to MultiSampleModeEnum values
-		index = clamp((int)OptionPreferences::AntiAliasingMode_OFF, index, (int)OptionPreferences::AntiAliasingMode_MSAA_8X);
+		index = std::clamp(index, (int)OptionPreferences::AntiAliasingMode_OFF, (int)OptionPreferences::AntiAliasingMode_MSAA_8X);
 		mode = (index > 0) ? 1 << index : 0;
 
 		TheWritableGlobalData->m_antiAliasLevel = mode;
@@ -1063,7 +1066,7 @@ static void saveOptions()
 	val = pref->getTextureFilterMode();
 	if (val >= 0)
 	{
-		val = clamp((int)TextureFilterClass::TEXTURE_FILTER_NONE, val, (int)TextureFilterClass::TEXTURE_FILTER_ANISOTROPIC);
+		val = std::clamp(val, (int)TextureFilterClass::TEXTURE_FILTER_NONE, (int)TextureFilterClass::TEXTURE_FILTER_ANISOTROPIC);
 
 		TheWritableGlobalData->m_textureFilteringMode = val;
 		AsciiString prefString;
@@ -1076,7 +1079,7 @@ static void saveOptions()
 	val = pref->getTextureAnisotropyLevel();
 	if (val >= 0)
 	{
-		val = clamp((int)TextureFilterClass::TEXTURE_FILTER_ANISOTROPIC_2X, val, (int)TextureFilterClass::TEXTURE_FILTER_ANISOTROPIC_16X);
+		val = std::clamp(val, (int)TextureFilterClass::TEXTURE_FILTER_ANISOTROPIC_2X, (int)TextureFilterClass::TEXTURE_FILTER_ANISOTROPIC_16X);
 
 		TheWritableGlobalData->m_textureAnisotropyLevel = val;
 		AsciiString prefString;
@@ -1185,7 +1188,7 @@ static void saveOptions()
 		Real sound2DVolume = val / 100.0f;
 		Real sound3DVolume = val / 100.0f;
 		Real relative2DVolume = TheAudio->getAudioSettings()->m_relative2DVolume;
-		relative2DVolume = MIN( 1.0f, MAX( -1.0, relative2DVolume ) );
+		relative2DVolume = std::min(std::max(relative2DVolume, -1.0f), 1.0f);
 		if( relative2DVolume < 0.0f )
 		{
 			//Lower the 2D volume
@@ -2297,7 +2300,7 @@ GameWindow* textEntryHTTPProxy = TheWindowManager->winGetWindowFromId(nullptr, G
 	GadgetSliderSetPosition( sliderMusicVolume, REAL_TO_INT(pref->getMusicVolume()) );
 
 	//set SFX volume slider
-	Real maxVolume = MAX( pref->getSoundVolume(), pref->get3DSoundVolume() );
+	Real maxVolume = std::max(pref->get3DSoundVolume(), pref->getSoundVolume());
 	GadgetSliderSetPosition( sliderSFXVolume, REAL_TO_INT( maxVolume ) );
 
 	//set voice volume slider

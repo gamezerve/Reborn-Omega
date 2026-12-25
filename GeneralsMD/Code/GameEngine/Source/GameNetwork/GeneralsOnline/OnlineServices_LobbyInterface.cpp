@@ -1,4 +1,5 @@
 #include "GameNetwork/GeneralsOnline/NGMP_interfaces.h"
+#include <Utility/algorithm_adapter.h>
 #include "GameNetwork/GeneralsOnline/RebornOnlineClock.h" // Reborn: Use the compatible online timer without changing supported systems.
 #include "GameNetwork/GeneralsOnline/json.hpp"
 #include "GameNetwork/GeneralsOnline/HTTP/HTTPManager.h"
@@ -268,7 +269,7 @@ void NGMP_OnlineServices_LobbyInterface::UpdateCurrentLobbyMaxCameraHeight(uint1
 	if (IsHost())
 	{
 		// Reborn: GO validates this field as a real camera height in the 210-1000 range; never pack other options into it.
-		maxCameraHeight = (uint16_t)clamp(310, (Int)maxCameraHeight, 750);
+		maxCameraHeight = (uint16_t)std::clamp((Int)maxCameraHeight, 310, 750);
 
 		if (m_CurrentLobby.max_cam_height == maxCameraHeight && m_pendingMaxCameraHeight.load() == 0)
 			return;
@@ -520,7 +521,7 @@ void NGMP_OnlineServices_LobbyInterface::SendRebornResourceMultiplier(Int resour
 	if (!IsHost())
 		return;
 
-	resourceMultiplierPercent = clamp(75, resourceMultiplierPercent, 125);
+	resourceMultiplierPercent = std::clamp(resourceMultiplierPercent, 75, 125);
 	resourceMultiplierPercent = 75 + ((resourceMultiplierPercent - 75) / 5) * 5;
 
 	// Reborn: Use GO's host announcement flow so option changes are system notices rather than rate-limited player chat.
@@ -540,7 +541,7 @@ void NGMP_OnlineServices_LobbyInterface::SendRebornSuperweaponRestriction(Unsign
 	else if (restriction == SUPERWEAPON_RESTRICTION_UNLIMITED)
 		value = L"Unlimited";
 	else
-		value.format(L"%u", clamp(1, (Int)restriction, 3));
+		value.format(L"%u", std::clamp((Int)restriction, 1, 3));
 
 	// Reborn: Use GO's non-rate-limited announcement channel for both synchronization and presentation.
 	UnicodeString message;
@@ -587,7 +588,7 @@ Bool NGMP_OnlineServices_LobbyInterface::HandleRebornLobbyControlMessage(const s
 		else if (strncmp(value, "Unlimited", 9) == 0)
 			restriction = SUPERWEAPON_RESTRICTION_UNLIMITED;
 		else
-			restriction = (UnsignedShort)clamp(1, atoi(value), 3);
+			restriction = (UnsignedShort)std::clamp(atoi(value), 1, 3);
 
 		if (TheNGMPGame)
 			TheNGMPGame->setSuperweaponRestriction(restriction);
@@ -610,7 +611,7 @@ Bool NGMP_OnlineServices_LobbyInterface::HandleRebornLobbyControlMessage(const s
 
 	const char *multiplierText = message.c_str() + multiplierPosition + multiplierPrefix.length();
 	Int resourceMultiplierPercent = (Int)(atof(multiplierText) * 100.0f + 0.5f);
-	resourceMultiplierPercent = clamp(75, resourceMultiplierPercent, 125);
+	resourceMultiplierPercent = std::clamp(resourceMultiplierPercent, 75, 125);
 	resourceMultiplierPercent = 75 + ((resourceMultiplierPercent - 75) / 5) * 5;
 
 	if (TheNGMPGame)
@@ -1515,9 +1516,9 @@ void NGMP_OnlineServices_LobbyInterface::CreateLobby(UnicodeString strLobbyName,
 	// Reborn: Capture the saved online camera choice before asynchronous lobby creation; absent settings use disabled/310.
 	CustomMatchPreferences preferences;
 	const Int initialMaxCameraHeight = preferences.getBool("UseCustomMaxCameraHeight", FALSE)
-		? clamp(310, preferences.getInt("MaxCameraHeight", 310), 750) : 310;
+		? std::clamp(preferences.getInt("MaxCameraHeight", 310), 310, 750) : 310;
 	// Reborn: Restore only the creating host's saved multiplier, with 1x as the default and the existing five-percent steps.
-	const Int savedResourceMultiplier = clamp(75, preferences.getInt("ResourceMultiplierPercent", 100), 125);
+	const Int savedResourceMultiplier = std::clamp(preferences.getInt("ResourceMultiplierPercent", 100), 75, 125);
 	const Int initialResourceMultiplier = 75 + ((savedResourceMultiplier - 75) / 5) * 5;
 
 	NGMP_OnlineServicesManager::GetInstance()->GetAndParseServiceConfig([=]()

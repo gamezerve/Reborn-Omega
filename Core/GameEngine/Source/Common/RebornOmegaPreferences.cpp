@@ -44,6 +44,7 @@
 ///////////////////////////////////////////////////////////////////////////////
 
 #include "PreRTS.h"
+#include <Utility/algorithm_adapter.h>
 
 #include "Common/GlobalData.h"
 #include "Common/Player.h" // Reborn: Check the local spectator role before applying a personal camera limit.
@@ -95,7 +96,7 @@ Real GetRebornPersonalCameraHeight()
 	UserPreferences preferences;
 	LoadRebornOmegaPreferences(preferences);
 	if (preferences["UseCustomMaxCameraHeight"] == "yes")
-		return clamp(ViewDefaultMaxHeightAboveTerrain, preferences.getReal("MaxCameraHeight", ViewDefaultMaxHeightAboveTerrain), 750.0f);
+		return std::clamp(preferences.getReal("MaxCameraHeight", ViewDefaultMaxHeightAboveTerrain), ViewDefaultMaxHeightAboveTerrain, 750.0f);
 	return ViewDefaultMaxHeightAboveTerrain;
 }
 

@@ -110,6 +110,8 @@
 
 #include "GameLogic/Reborn/ImageUpgradeReborn.h"
 
+#include <Utility/algorithm_adapter.h>
+
 
 // PUBLIC /////////////////////////////////////////////////////////////////////////////////////////
 ControlBar *TheControlBar = nullptr;
@@ -5238,7 +5240,7 @@ void ControlBar::initSpecialPowershortcutBar( Player *player)
 	tempName.concat(":ButtonCommand%d");
 	parentName = layoutName;
 	parentName.concat(":ButtonParent%d");
-	m_currentlyUsedSpecialPowersButtons = MIN(pt->getSpecialPowerShortcutButtonCount(), MAX_SPECIAL_POWER_SHORTCUTS);
+	m_currentlyUsedSpecialPowersButtons = std::min<Int>(MAX_SPECIAL_POWER_SHORTCUTS, pt->getSpecialPowerShortcutButtonCount());
 	for( i = 0; i < MAX_SPECIAL_POWER_SHORTCUTS; i++ )
 	{
 		windowName.format( tempName, i+1 );

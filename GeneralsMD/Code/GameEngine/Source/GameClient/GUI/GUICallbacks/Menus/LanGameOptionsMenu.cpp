@@ -28,6 +28,7 @@
 // Description: Lan Game Options Menu
 ///////////////////////////////////////////////////////////////////////////////////////
 #include "PreRTS.h"	// This must go first in EVERY cpp file in the GameEngine
+#include <Utility/algorithm_adapter.h>
 
 
 #include "Common/PlayerTemplate.h"
@@ -725,7 +726,7 @@ static Real getLanMaxCameraHeightValue()
 		aStr.translate(uStr);
 
 		value = (Real)atof(aStr.str());
-		value = clamp(310.0f, value, 750.0f);
+		value = std::clamp(value, 310.0f, 750.0f);
 	}
 
 	return value;
@@ -914,7 +915,7 @@ static void clampLanMaxCameraHeightText()
 		return;
 
 	Int value = atoi(aStr.str());
-	value = clamp(310, value, 750);
+	value = std::clamp(value, 310, 750);
 
 	uStr.format(L"%d", value);
 	GadgetTextEntrySetText(textEntryMaxCameraHeight, uStr);
@@ -951,7 +952,7 @@ static void handleLanMaxCameraHeightChanged(Bool resetAccepted, Bool clampText)
 		aStr.translate(uStr);
 
 		value = atoi(aStr.str());
-		value = clamp(310, value, 750);
+		value = std::clamp(value, 310, 750);
 	}
 
 	// Reborn: Normalize disabled controls and release their text focus even when the room value is already 310.
@@ -1208,7 +1209,7 @@ void LanGameOptionsMenuInit( WindowLayout *layout, void *userData )
 			!preferences["MaxCameraHeight"].isEmpty())
 		{
 			value = (Real)atof(preferences["MaxCameraHeight"].str());
-			value = clamp(310.0f, value, 750.0f);
+			value = std::clamp(value, 310.0f, 750.0f);
 		}
 
 		TheWritableGlobalData->m_maxCameraHeight = value;
@@ -1264,7 +1265,7 @@ void LanGameOptionsMenuInit( WindowLayout *layout, void *userData )
 		game->setSuperweaponRestriction(pref.getSuperweaponRestriction()); // Reborn: Restore the complete list selection for new hosted LAN games.
         // Reborn: Restore the last hosted LAN camera choice; missing values retain the original disabled/310 default.
         const Bool useCustomCamera = pref["UseCustomMaxCameraHeight"].compareNoCase("yes") == 0;
-        const Int cameraHeight = clamp(310, atoi(pref["MaxCameraHeight"].str()), 750);
+        const Int cameraHeight = std::clamp(atoi(pref["MaxCameraHeight"].str()), 310, 750);
         game->setUseCustomMaxCameraHeight(useCustomCamera);
         game->setLanMaxCameraHeight(useCustomCamera ? cameraHeight : 310);
 		if (mapData != nullptr)

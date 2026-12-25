@@ -308,6 +308,7 @@ GameEngine::GameEngine()
 {
 	// initialize to non garbage values
 	m_logicTimeAccumulator = 0.0f;
+	m_exitCode = 0;
 	m_quitting = FALSE;
 	m_isActive = FALSE;
 	m_discordRichPresence = nullptr;
@@ -549,17 +550,9 @@ void GameEngine::init()
 		REBORN_LOG("STARTUP INIT: stage=%s", startupStage);
 		CommandLine::parseCommandLineForEngineInit();
 
-		// NGMP_CHANGE: Init our settings before loadMods, which reads DataPacks_UseCommunityPatch. Needs TheGlobalData for the user data path.
 		startupStage = "Generals Online settings"; // Reborn: Distinguish online settings and user-directory failures from graphics initialization.
 		REBORN_LOG("STARTUP INIT: stage=%s", startupStage);
 		NGMP_OnlineServicesManager::Settings.Initialize();
-
-#ifndef REBORN_BUILD
-		// Reborn: Other builds retain settings-dependent mod loading; Reborn packages are already mounted.
-		startupStage = "Mount mod archives"; // Reborn: Also identify archive loading in non-Reborn builds.
-		REBORN_LOG("STARTUP INIT: stage=%s", startupStage);
-		TheArchiveFileSystem->loadMods();
-#endif
 
 		// doesn't require resets so just create a single instance here.
 		startupStage = "Game LOD and texture conversion"; // Reborn: Identify standalone graphics settings initialization.
